@@ -1,2 +1,2 @@
 # iSport-Platform
-iSport – Sports Event Management Platform | React, Spring Boot, MongoDB and Flutter
+iSport – Sports Event Management Platform | React, Spring Boot, PostegreSQL and Flutter
