@@ -122,6 +122,41 @@ export async function cancelEvent(id) {
 }
 
 /**
+ * US-11: Rejoindre un événement
+ */
+export async function joinEvent(id) {
+  return participationRequest(id, 'join', "Impossible de rejoindre l'événement")
+}
+
+/**
+ * US-12: Quitter un événement
+ */
+export async function leaveEvent(id) {
+  return participationRequest(id, 'leave', "Impossible de quitter l'événement")
+}
+
+async function participationRequest(id, action, defaultMessage) {
+  const response = await fetch(`${API_URL}/events/${id}/${action}`, {
+    method: 'POST',
+    headers: {
+      ...getAuthHeaders(),
+    },
+  })
+
+  if (!response.ok) {
+    const errorBody = await response.json().catch(() => null)
+    const byStatus = {
+      401: 'Veuillez vous connecter.',
+      404: 'Événement introuvable.',
+      409: "Action impossible : événement complet, annulé, passé, ou inscription déjà à jour.",
+    }
+    throw new Error(errorBody?.message || byStatus[response.status] || `${defaultMessage} (code ${response.status})`)
+  }
+
+  return response.json()
+}
+
+/**
  * US-10: Supprimer un événement
  */
 export async function deleteEvent(id) {
