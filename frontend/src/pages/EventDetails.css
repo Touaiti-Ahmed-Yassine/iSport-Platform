@@ -311,3 +311,53 @@
     align-items: flex-start;
   }
 }
+
+/* ===== US-11 / US-12 / US-13 : participation ===== */
+.details-status-badge.full {
+  background: #fff1e0;
+  color: #b45309;
+}
+
+.details-join-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.details-join-btn {
+  border: none;
+  border-radius: 10px;
+  padding: 12px 22px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.details-join-btn.join {
+  background: #6c4ef2;
+  color: #fff;
+}
+
+.details-join-btn.leave {
+  background: #fff;
+  color: #c0392b;
+  border: 1.5px solid #c0392b;
+}
+
+.details-join-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.details-join-hint {
+  color: #2e7d32;
+  font-weight: 600;
+}
+
+.details-join-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: #c0392b;
+}

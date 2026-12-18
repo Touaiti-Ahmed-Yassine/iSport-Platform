@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { getEventById, cancelEvent, deleteEvent } from '../services/eventService'
+import { getEventById, cancelEvent, deleteEvent, joinEvent, leaveEvent } from '../services/eventService'
 import { getCurrentUser } from '../services/authService'
 import EventMap from '../components/map/EventMap'
 import EventActionModal from '../components/events/EventActionModal'
@@ -55,6 +55,10 @@ function EventDetails() {
   const [actionLoading, setActionLoading] = useState(false)
   const [feedbackNotice, setFeedbackNotice] = useState('')
 
+  // Participation (US-11 / US-12)
+  const [joinLoading, setJoinLoading] = useState(false)
+  const [joinError, setJoinError] = useState('')
+
   useEffect(() => {
     let active = true
 
@@ -97,6 +101,28 @@ function EventDetails() {
     (!event.creator ||
       event.creator.email === currentUser.email ||
       event.creator.login === currentUser.login)
+
+  const isParticipant =
+    currentUser &&
+    event &&
+    (event.participantLogins || []).includes(currentUser.login)
+
+  // US-11 / US-12 : rejoindre ou quitter
+  async function handleToggleParticipation() {
+    setJoinLoading(true)
+    setJoinError('')
+
+    try {
+      const updated = isParticipant ? await leaveEvent(id) : await joinEvent(id)
+      setEvent(updated)
+    } catch (err) {
+      setJoinError(err.message || "Une erreur est survenue.")
+      // on recharge l'événement pour afficher l'état réel (ex : devenu complet)
+      getEventById(id).then(setEvent).catch(() => {})
+    } finally {
+      setJoinLoading(false)
+    }
+  }
 
   async function handleConfirmAction() {
     if (!modalMode) return
@@ -156,6 +182,8 @@ function EventDetails() {
 
   const look = getSportLook(event.sport?.name)
   const isCancelled = event.status === 'ANNULE'
+  const isFull = event.status === 'COMPLET'
+  const canChangeParticipation = !isCancelled && event.status !== 'TERMINE'
 
   return (
     <div className="details-container">
@@ -230,6 +258,8 @@ function EventDetails() {
                 <span className="details-sport-name">{event.sport?.name}</span>
                 {isCancelled ? (
                   <span className="details-status-badge cancelled">Match Annulé</span>
+                ) : isFull ? (
+                  <span className="details-status-badge full">Complet</span>
                 ) : (
                   <span className="details-status-badge open">Inscriptions Ouvertes</span>
                 )}
@@ -280,8 +310,12 @@ function EventDetails() {
             </div>
             <div className="details-item-content">
               <span className="details-item-label">Participants</span>
-              <strong>{event.maxParticipants} joueurs maximum</strong>
-              <small>Place garantie par inscription</small>
+              <strong>{event.participantsCount ?? 0} / {event.maxParticipants} inscrits</strong>
+              <small>
+                {isFull
+                  ? 'Plus aucune place disponible'
+                  : `${event.maxParticipants - (event.participantsCount ?? 0)} place(s) restante(s)`}
+              </small>
             </div>
           </div>
 
@@ -299,6 +333,41 @@ function EventDetails() {
             </div>
           </div>
         </div>
+
+        {/* US-11 / US-12 : rejoindre ou quitter */}
+        {canChangeParticipation && (
+          <div className="details-join-box">
+            {isParticipant ? (
+              <button
+                type="button"
+                className="details-join-btn leave"
+                onClick={handleToggleParticipation}
+                disabled={joinLoading}
+              >
+                {joinLoading ? 'Veuillez patienter...' : 'Quitter cet événement'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="details-join-btn join"
+                onClick={handleToggleParticipation}
+                disabled={joinLoading || isFull}
+              >
+                {joinLoading ? 'Veuillez patienter...' : isFull ? 'Événement complet' : 'Rejoindre cet événement'}
+              </button>
+            )}
+            {isParticipant && <span className="details-join-hint">Vous participez à ce match ✔</span>}
+            {joinError && <p className="details-join-error">{joinError}</p>}
+          </div>
+        )}
+
+        {/* Liste des participants */}
+        {(event.participantLogins || []).length > 0 && (
+          <div className="details-description-box">
+            <h3 className="details-section-heading">Participants ({event.participantsCount})</h3>
+            <p>{event.participantLogins.join(', ')}</p>
+          </div>
+        )}
 
         {/* Description section if present */}
         {event.description && (

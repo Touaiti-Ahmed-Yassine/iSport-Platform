@@ -46,6 +46,22 @@ public class EventController {
     }
 
     /**
+     * US-11: Rejoindre un événement
+     */
+    @PostMapping("/{id}/join")
+    public Event joinEvent(@PathVariable Long id) {
+        return eventService.joinEvent(id);
+    }
+
+    /**
+     * US-12: Quitter un événement
+     */
+    @PostMapping("/{id}/leave")
+    public Event leaveEvent(@PathVariable Long id) {
+        return eventService.leaveEvent(id);
+    }
+
+    /**
      * US-10: Annuler un événement (soft cancel)
      */
     @PatchMapping("/{id}/cancel")
