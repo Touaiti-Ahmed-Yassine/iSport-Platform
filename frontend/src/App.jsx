@@ -54,6 +54,13 @@ function App() {
     }
   }, [])
 
+  function handleProfileUpdate(updatedFields) {
+    setUser((currentUser) => ({
+      ...currentUser,
+      ...updatedFields,
+    }))
+  }
+
   function handleLogout() {
     logout()
     setUser(null)
@@ -107,34 +114,47 @@ function App() {
               path="/"
               element={<Navigate to="/tableau-de-bord" replace />}
             />
+
             <Route
               path="/tableau-de-bord"
               element={<Dashboard />}
             />
-            <Route 
-            path="/profil"
-            element={<Profile user={user} />} 
+
+            <Route
+              path="/profil"
+              element={
+                <Profile
+                  user={user}
+                  onUpdate={handleProfileUpdate}
+                />
+              }
             />
+
             <Route
               path="/creer-match"
               element={<CreateEvent />}
             />
+
             <Route
               path="/events/:id"
               element={<EventDetails />}
             />
+
             <Route
               path="/events/:id/modifier"
               element={<EditEvent />}
             />
+
             <Route
               path="/rechercher"
               element={<SearchMatches />}
             />
+
             <Route
               path="/sports"
               element={<Sports />}
             />
+
             <Route
               path="*"
               element={<Navigate to="/tableau-de-bord" replace />}
