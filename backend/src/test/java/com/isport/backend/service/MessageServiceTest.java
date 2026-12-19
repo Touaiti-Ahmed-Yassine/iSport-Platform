@@ -16,6 +16,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 
 import java.util.List;
 import java.util.Optional;
@@ -36,6 +37,9 @@ class MessageServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private SimpMessagingTemplate messagingTemplate;
 
     @InjectMocks
     private MessageService messageService;
@@ -62,6 +66,7 @@ class MessageServiceTest {
 
         ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
         verify(messageRepository).save(captor.capture());
+        verify(messagingTemplate).convertAndSend("/topic/events/10/messages", response);
 
         assertThat(captor.getValue().getContent()).isEqualTo("Salut l'équipe !");
         assertThat(captor.getValue().getEvent()).isSameAs(event);
@@ -83,7 +88,7 @@ class MessageServiceTest {
             .isInstanceOf(MessageException.class)
             .satisfies(ex -> assertThat(((MessageException) ex).getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
 
-        verifyNoInteractions(messageRepository, eventRepository, userRepository);
+        verifyNoInteractions(messageRepository, eventRepository, userRepository, messagingTemplate);
     }
 
     @Test
@@ -98,7 +103,7 @@ class MessageServiceTest {
             .isInstanceOf(MessageException.class)
             .satisfies(ex -> assertThat(((MessageException) ex).getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
 
-        verifyNoInteractions(messageRepository, eventRepository, userRepository);
+        verifyNoInteractions(messageRepository, eventRepository, userRepository, messagingTemplate);
     }
 
     @Test
@@ -116,6 +121,7 @@ class MessageServiceTest {
             .satisfies(ex -> assertThat(((MessageException) ex).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
 
         verify(messageRepository, never()).save(any());
+        verifyNoInteractions(messagingTemplate);
     }
 
     @Test
@@ -140,6 +146,7 @@ class MessageServiceTest {
             .satisfies(ex -> assertThat(((MessageException) ex).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
 
         verify(messageRepository, never()).save(any());
+        verifyNoInteractions(messagingTemplate);
     }
 
     @Test
@@ -154,7 +161,7 @@ class MessageServiceTest {
             .isInstanceOf(MessageException.class)
             .satisfies(ex -> assertThat(((MessageException) ex).getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED));
 
-        verifyNoInteractions(eventRepository, messageRepository);
+        verifyNoInteractions(eventRepository, messageRepository, messagingTemplate);
     }
 
     @Test
@@ -182,6 +189,7 @@ class MessageServiceTest {
         assertThat(responses.get(0).senderName()).isEqualTo("amine");
         assertThat(responses.get(0).eventId()).isEqualTo(10L);
         assertThat(responses.get(0).senderId()).isEqualTo(1L);
+        verifyNoInteractions(messagingTemplate);
     }
 
     @Test
@@ -199,6 +207,7 @@ class MessageServiceTest {
         List<MessageResponse> responses = messageService.getMessages(10L, "amine@isport.tn");
 
         assertThat(responses).isEmpty();
+        verifyNoInteractions(messagingTemplate);
     }
 
     @Test
@@ -207,7 +216,7 @@ class MessageServiceTest {
             .isInstanceOf(MessageException.class)
             .satisfies(ex -> assertThat(((MessageException) ex).getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED));
 
-        verifyNoInteractions(messageRepository, eventRepository, userRepository);
+        verifyNoInteractions(messageRepository, eventRepository, userRepository, messagingTemplate);
     }
 
     @Test
@@ -220,7 +229,7 @@ class MessageServiceTest {
             .isInstanceOf(MessageException.class)
             .satisfies(ex -> assertThat(((MessageException) ex).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
 
-        verifyNoInteractions(messageRepository);
+        verifyNoInteractions(messageRepository, messagingTemplate);
     }
 
     @Test
@@ -240,6 +249,6 @@ class MessageServiceTest {
             .isInstanceOf(MessageException.class)
             .satisfies(ex -> assertThat(((MessageException) ex).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
 
-        verifyNoInteractions(messageRepository);
+        verifyNoInteractions(messageRepository, messagingTemplate);
     }
 }

@@ -1,4 +1,7 @@
+import { Client } from '@stomp/stompjs';
+
 const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '');
+const WS_URL = `${API_BASE_URL.replace(/^http/i, 'ws')}/ws`;
 
 function getAuthToken() {
   return localStorage.getItem('token');
@@ -61,4 +64,93 @@ export async function getEventMessages(eventId) {
   }
 
   return response.json();
+}
+
+export function subscribeToEventMessages(
+  eventId,
+  { onMessage, onStatusChange, onError } = {}
+) {
+  const initialToken = getAuthToken();
+  if (!eventId || !initialToken) {
+    onStatusChange?.('disconnected');
+    return () => {};
+  }
+
+  let manuallyClosed = false;
+  let fatalError = false;
+  let currentSubscription = null;
+
+  const destination = `/topic/events/${eventId}/messages`;
+
+  const client = new Client({
+    brokerURL: WS_URL,
+    connectHeaders: {
+      Authorization: `Bearer ${initialToken}`,
+    },
+    reconnectDelay: 5000,
+    heartbeatIncoming: 10000,
+    heartbeatOutgoing: 10000,
+    beforeConnect: () => {
+      const freshToken = getAuthToken();
+      if (!freshToken) {
+        fatalError = true;
+        onStatusChange?.('disconnected');
+        onError?.('Authentification requise pour le chat en temps réel.');
+        void client.deactivate();
+        return;
+      }
+      client.connectHeaders = {
+        Authorization: `Bearer ${freshToken}`,
+      };
+      onStatusChange?.('connecting');
+    },
+    onConnect: () => {
+      if (manuallyClosed) {
+        void client.deactivate();
+        return;
+      }
+
+      currentSubscription?.unsubscribe();
+      onError?.('');
+      onStatusChange?.('connected');
+
+      currentSubscription = client.subscribe(destination, (frame) => {
+        if (manuallyClosed || !frame?.body) return;
+        try {
+          const payload = JSON.parse(frame.body);
+          if (payload && typeof payload === 'object') {
+            onMessage?.(payload);
+          }
+        } catch {
+          // Ignore un message JSON malformé
+        }
+      });
+    },
+    onStompError: (frame) => {
+      if (manuallyClosed) return;
+      fatalError = true;
+      const reason = frame.headers?.message || 'Connexion temps réel refusée.';
+      onError?.(reason);
+      onStatusChange?.('error');
+      void client.deactivate();
+    },
+    onWebSocketError: () => {
+      if (manuallyClosed || fatalError) return;
+      onStatusChange?.('disconnected');
+    },
+    onWebSocketClose: () => {
+      currentSubscription = null;
+      if (manuallyClosed || fatalError) return;
+      onStatusChange?.('disconnected');
+    },
+  });
+
+  client.activate();
+
+  return () => {
+    manuallyClosed = true;
+    currentSubscription?.unsubscribe();
+    currentSubscription = null;
+    void client.deactivate();
+  };
 }

@@ -9,29 +9,38 @@ import com.isport.backend.exception.MessageException;
 import com.isport.backend.repository.EventRepository;
 import com.isport.backend.repository.MessageRepository;
 import com.isport.backend.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
 
 @Service
 public class MessageService {
 
+    private static final Logger log = LoggerFactory.getLogger(MessageService.class);
     private static final int MAX_CONTENT_LENGTH = 1000;
 
     private final MessageRepository messageRepository;
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
+    private final SimpMessagingTemplate messagingTemplate;
 
     public MessageService(
         MessageRepository messageRepository,
         EventRepository eventRepository,
-        UserRepository userRepository
+        UserRepository userRepository,
+        SimpMessagingTemplate messagingTemplate
     ) {
         this.messageRepository = messageRepository;
         this.eventRepository = eventRepository;
         this.userRepository = userRepository;
+        this.messagingTemplate = messagingTemplate;
     }
 
     @Transactional
@@ -69,7 +78,11 @@ public class MessageService {
 
         Message message = new Message(cleanedContent, event, sender);
         Message saved = messageRepository.save(message);
-        return MessageResponse.fromEntity(saved);
+        MessageResponse response = MessageResponse.fromEntity(saved);
+
+        broadcastAfterCommit(eventId, response);
+
+        return response;
     }
 
     @Transactional(readOnly = true)
@@ -95,6 +108,28 @@ public class MessageService {
             .stream()
             .map(MessageResponse::fromEntity)
             .toList();
+    }
+
+    private void broadcastAfterCommit(Long eventId, MessageResponse response) {
+        String destination = "/topic/events/" + eventId + "/messages";
+        Runnable publishTask = () -> {
+            try {
+                messagingTemplate.convertAndSend(destination, response);
+            } catch (RuntimeException ex) {
+                log.warn("Échec de la diffusion WebSocket sur {} : {}", destination, ex.getMessage());
+            }
+        };
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    publishTask.run();
+                }
+            });
+        } else {
+            publishTask.run();
+        }
     }
 
     private boolean isAuthorizedToChat(Event event, User user) {
