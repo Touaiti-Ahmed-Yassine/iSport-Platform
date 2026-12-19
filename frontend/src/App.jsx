@@ -18,60 +18,20 @@ import EditEvent from './pages/EditEvent'
 import SearchMatches from './pages/SearchMatches'
 import Sports from './pages/Sports'
 
-import { logout, getCurrentUser } from './services/authService'
-
-// Generate a storage key for each account.
-function getProfileStorageKey(user) {
-  if (!user) return null
-
-  const identifier =
-    user.id_user ??
-    user.id ??
-    user.email ??
-    user.login
-
-  if (!identifier) return null
-
-  return `isport_profile_${encodeURIComponent(
-    String(identifier).trim().toLowerCase()
-  )}`
-}
-
-// Read saved profile information safely.
-function getSavedProfile(user) {
-  const key = getProfileStorageKey(user)
-
-  if (!key) return {}
-
-  try {
-    const saved = localStorage.getItem(key)
-
-    if (!saved) return {}
-
-    const parsed = JSON.parse(saved)
-
-    return {
-      ...(typeof parsed.login === 'string'
-        ? { login: parsed.login }
-        : {}),
-      ...(typeof parsed.email === 'string'
-        ? { email: parsed.email }
-        : {}),
-    }
-  } catch (error) {
-    console.error('Profile storage error:', error)
-    return {}
-  }
-}
+import {
+  logout,
+  getCurrentUser,
+  updateProfile,
+  changePassword,
+} from './services/authService'
 
 function App() {
   const [view, setView] = useState('login')
   const [user, setUser] = useState(null)
   const [notice, setNotice] = useState('')
   const [checkingSession, setCheckingSession] = useState(true)
-  const [profileStorageKey, setProfileStorageKey] = useState(null)
 
-  // Restore the authenticated session and saved profile.
+  // Restore authenticated session from backend.
   useEffect(() => {
     let active = true
 
@@ -85,23 +45,14 @@ function App() {
             typeof currentUser === 'object' &&
             (currentUser.login || currentUser.email)
           ) {
-            const storageKey = getProfileStorageKey(currentUser)
-            const savedProfile = getSavedProfile(currentUser)
-
-            setProfileStorageKey(storageKey)
-            setUser({
-              ...currentUser,
-              ...savedProfile,
-            })
+            setUser(currentUser)
           } else {
             setUser(null)
-            setProfileStorageKey(null)
           }
         }
       } catch (error) {
         if (active) {
           setUser(null)
-          setProfileStorageKey(null)
           setNotice(
             'Impossible de vérifier la session. Vérifiez votre connexion au serveur.'
           )
@@ -120,49 +71,28 @@ function App() {
     }
   }, [])
 
-  // Update and persist profile information.
-  function handleProfileUpdate(updatedFields) {
-    if (!updatedFields || typeof updatedFields !== 'object') {
-      return
+  // Update profile through backend.
+  async function handleProfileUpdate(updatedFields) {
+    if (!user) {
+      throw new Error('Utilisateur non connecté.')
     }
 
-    if (!user) return
+    const updatedUser = await updateProfile(updatedFields)
 
-    const storageKey =
-      profileStorageKey || getProfileStorageKey(user)
+    setUser((currentUser) => ({
+      ...currentUser,
+      id: updatedUser.id ?? currentUser.id,
+      id_user: updatedUser.id_user ?? currentUser.id_user,
+      login: updatedUser.login,
+      email: updatedUser.email,
+    }))
 
-    if (!storageKey) {
-      throw new Error(
-        "Impossible d'identifier le compte pour enregistrer le profil."
-      )
-    }
+    return updatedUser
+  }
 
-    const updatedProfile = {
-      login: updatedFields.login ?? user.login ?? '',
-      email: updatedFields.email ?? user.email ?? '',
-    }
-
-    try {
-      localStorage.setItem(
-        storageKey,
-        JSON.stringify(updatedProfile)
-      )
-    } catch (error) {
-      throw new Error(
-        "Impossible d'enregistrer les modifications dans le navigateur."
-      )
-    }
-
-    setProfileStorageKey(storageKey)
-
-    setUser((currentUser) => {
-      if (!currentUser) return currentUser
-
-      return {
-        ...currentUser,
-        ...updatedFields,
-      }
-    })
+  // Change password through backend.
+  async function handleChangePassword(passwordFields) {
+    await changePassword(passwordFields)
   }
 
   // Login success.
@@ -172,17 +102,8 @@ function App() {
       return
     }
 
-    const storageKey = getProfileStorageKey(loggedUser)
-    const savedProfile = getSavedProfile(loggedUser)
-
     setNotice('')
-    setProfileStorageKey(storageKey)
-
-    setUser({
-      ...loggedUser,
-      ...savedProfile,
-    })
-
+    setUser(loggedUser)
     setView('login')
   }
 
@@ -201,7 +122,6 @@ function App() {
     }
 
     setUser(null)
-    setProfileStorageKey(null)
     setNotice('')
     setView('login')
   }
@@ -285,6 +205,7 @@ function App() {
                   <Profile
                     user={user}
                     onUpdate={handleProfileUpdate}
+                    onChangePassword={handleChangePassword}
                   />
                 }
               />

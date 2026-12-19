@@ -17,6 +17,41 @@ async function post(path, body) {
   return data
 }
 
+async function authenticatedRequest(path, method, body = null) {
+  const token = getToken()
+
+  if (!token) {
+    throw new Error('Vous devez être connecté.')
+  }
+
+  const options = {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body !== null ? { 'Content-Type': 'application/json' } : {}),
+    },
+  }
+
+  if (body !== null) {
+    options.body = JSON.stringify(body)
+  }
+
+  const response = await fetch(`${API_URL}${path}`, options)
+
+  const data = await response.json().catch(() => ({}))
+
+  if (response.status === 401) {
+    logout()
+    throw new Error('Session expirée. Veuillez vous reconnecter.')
+  }
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Une erreur est survenue.')
+  }
+
+  return data
+}
+
 export const register = (payload) => post('/register', payload)
 
 export async function login(payload) {
@@ -54,4 +89,21 @@ export async function getCurrentUser() {
   }
 
   return response.json()
+}
+
+// Update profile
+export async function updateProfile(payload) {
+  const data = await authenticatedRequest('/me', 'PUT', payload)
+
+  // The backend returns a new token after updating the profile.
+  if (data.token) {
+    localStorage.setItem('token', data.token)
+  }
+
+  return data
+}
+
+// Change password
+export async function changePassword(payload) {
+  await authenticatedRequest('/change-password', 'PUT', payload)
 }

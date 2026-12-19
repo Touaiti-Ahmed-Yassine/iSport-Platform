@@ -1,3 +1,4 @@
+
 package com.isport.backend.config;
 
 import com.isport.backend.security.JwtAuthenticationFilter;
@@ -59,25 +60,50 @@ public class SecurityConfig {
     ) throws Exception {
 
         http
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            .csrf(csrf -> csrf.disable())
-            .sessionManagement(session ->
-                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+            .cors(cors ->
+                cors.configurationSource(corsConfigurationSource())
             )
-            .exceptionHandling(exceptions -> exceptions
-                .authenticationEntryPoint((request, response, authException) -> {
-                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                    response.setContentType("application/json");
-                    response.getWriter().write(
-                        "{\"error\":\"Unauthorized\",\"message\":\"Valid authentication token required\"}"
-                    );
-                })
+            .csrf(csrf ->
+                csrf.disable()
+            )
+            .sessionManagement(session ->
+                session.sessionCreationPolicy(
+                    SessionCreationPolicy.STATELESS
+                )
+            )
+            .exceptionHandling(exceptions ->
+                exceptions.authenticationEntryPoint(
+                    (request, response, authException) -> {
+                        response.setStatus(
+                            HttpServletResponse.SC_UNAUTHORIZED
+                        );
+                        response.setContentType("application/json");
+                        response.getWriter().write(
+                            "{\"error\":\"Unauthorized\",\"message\":\"Valid authentication token required\"}"
+                        );
+                    }
+                )
             )
             .authorizeHttpRequests(auth -> auth
-    .requestMatchers("/api/auth/me").authenticated()
-    .requestMatchers("/", "/error", "/api/sports/**", "/api/auth/**").permitAll()
-    .anyRequest().authenticated()
-)
+
+                // Protected endpoints
+                .requestMatchers(
+                    "/api/auth/me",
+                    "/api/auth/change-password"
+                ).authenticated()
+
+                // Public endpoints
+                .requestMatchers(
+                    "/",
+                    "/error",
+                    "/api/sports/**",
+                    "/api/auth/register",
+                    "/api/auth/login"
+                ).permitAll()
+
+                // All other endpoints require authentication
+                .anyRequest().authenticated()
+            )
             .addFilterBefore(
                 jwtAuthenticationFilter,
                 UsernamePasswordAuthenticationFilter.class

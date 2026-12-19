@@ -19,6 +19,10 @@ public interface EventRepository extends JpaRepository<Event, Long> {
                or (e.date = :today and e.heure >= :now)
             order by e.date asc, e.heure asc
             """)
-    List<Event> findUpcoming(@Param("today") LocalDate today,
-                             @Param("now") LocalTime now);
+    List<Event> findUpcoming(
+            @Param("today") LocalDate today,
+            @Param("now") LocalTime now
+    );
+
+    List<Event> findByCreator_IdOrderByDateDescHeureDesc(Long creatorId);
 }

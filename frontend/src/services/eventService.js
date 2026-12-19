@@ -2,7 +2,6 @@
 import { getToken } from './authService'
 
 const API_URL = 'http://localhost:8080/api'
-const HISTORY_KEY = 'isport_created_events_history'
 
 function getAuthHeaders() {
   const token = getToken()
@@ -12,71 +11,53 @@ function getAuthHeaders() {
     : {}
 }
 
-function readLocalHistory() {
-  try {
-    const stored = localStorage.getItem(HISTORY_KEY)
-    return stored ? JSON.parse(stored) : []
-  } catch {
-    return []
+async function handleResponse(response, defaultMessage) {
+  const data = await response.json().catch(() => null)
+
+  if (response.status === 401) {
+    throw new Error('Session expirée. Veuillez vous reconnecter.')
   }
-}
-
-function saveLocalHistory(events) {
-  try {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(events))
-  } catch (error) {
-    console.error('Impossible de sauvegarder l’historique local.', error)
-  }
-}
-
-function saveEventToHistory(event) {
-  if (!event || event.id == null) return
-
-  const history = readLocalHistory()
-  const updated = history.filter(
-    (item) => String(item.id) !== String(event.id)
-  )
-
-  updated.push(event)
-  saveLocalHistory(updated)
-}
-
-export function getLocalCreatedEvents() {
-  return readLocalHistory()
-}
-
-export async function getSports() {
-  const response = await fetch(`${API_URL}/sports`)
 
   if (!response.ok) {
-    throw new Error('Impossible de charger les sports')
-  }
-
-  return response.json()
-}
-
-export async function createEvent(event) {
-  const response = await fetch(`${API_URL}/events`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...getAuthHeaders(),
-    },
-    body: JSON.stringify(event),
-  })
-
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => null)
     throw new Error(
-      errorBody?.message ||
-      `Impossible de créer l'événement (code ${response.status})`
+      data?.message ||
+      data?.error ||
+      `${defaultMessage} (code ${response.status})`
     )
   }
 
-  const createdEvent = await response.json()
-  saveEventToHistory(createdEvent)
+  return data
+}
 
-  return createdEvent
+export async function getSports() {
+  let response
+
+  try {
+    response = await fetch(`${API_URL}/sports`)
+  } catch {
+    throw new Error('Impossible de contacter le serveur.')
+  }
+
+  return handleResponse(response, 'Impossible de charger les sports')
+}
+
+export async function createEvent(event) {
+  let response
+
+  try {
+    response = await fetch(`${API_URL}/events`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders(),
+      },
+      body: JSON.stringify(event),
+    })
+  } catch {
+    throw new Error('Impossible de contacter le serveur.')
+  }
+
+  return handleResponse(response, "Impossible de créer l'événement")
 }
 
 export async function getUpcomingEvents() {
@@ -87,16 +68,34 @@ export async function getUpcomingEvents() {
       headers: getAuthHeaders(),
     })
   } catch {
-    throw new Error('Impossible de contacter le serveur')
+    throw new Error('Impossible de contacter le serveur.')
   }
 
-  if (!response.ok) {
-    throw new Error(
-      `Impossible de charger les événements (code ${response.status})`
-    )
+  return handleResponse(response, 'Impossible de charger les événements')
+}
+
+// Get every event created by the authenticated user.
+export async function getMyEvents() {
+  const token = getToken()
+
+  if (!token) {
+    throw new Error('Vous devez être connecté.')
   }
 
-  return response.json()
+  let response
+
+  try {
+    response = await fetch(`${API_URL}/events/my-events`, {
+      headers: getAuthHeaders(),
+    })
+  } catch {
+    throw new Error('Impossible de contacter le serveur.')
+  }
+
+  return handleResponse(
+    response,
+    'Impossible de charger votre historique'
+  )
 }
 
 export async function getEventById(id) {
@@ -107,84 +106,74 @@ export async function getEventById(id) {
       headers: getAuthHeaders(),
     })
   } catch {
-    throw new Error('Impossible de contacter le serveur')
+    throw new Error('Impossible de contacter le serveur.')
   }
 
   if (response.status === 404) {
     throw new Error('Événement introuvable')
   }
 
-  if (!response.ok) {
-    throw new Error(
-      `Impossible de charger l'événement (code ${response.status})`
-    )
-  }
-
-  return response.json()
+  return handleResponse(response, "Impossible de charger l'événement")
 }
 
 export async function updateEvent(id, eventData) {
-  const response = await fetch(`${API_URL}/events/${id}`, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      ...getAuthHeaders(),
-    },
-    body: JSON.stringify(eventData),
-  })
+  let response
 
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => null)
-    throw new Error(
-      errorBody?.message ||
-      `Impossible de modifier l'événement (code ${response.status})`
-    )
+  try {
+    response = await fetch(`${API_URL}/events/${id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders(),
+      },
+      body: JSON.stringify(eventData),
+    })
+  } catch {
+    throw new Error('Impossible de contacter le serveur.')
   }
 
-  const updatedEvent = await response.json()
-  saveEventToHistory(updatedEvent)
-
-  return updatedEvent
+  return handleResponse(response, "Impossible de modifier l'événement")
 }
 
 export async function cancelEvent(id) {
-  const response = await fetch(`${API_URL}/events/${id}/cancel`, {
-    method: 'PATCH',
-    headers: getAuthHeaders(),
-  })
+  let response
 
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => null)
-    throw new Error(
-      errorBody?.message ||
-      `Impossible d'annuler l'événement (code ${response.status})`
-    )
+  try {
+    response = await fetch(`${API_URL}/events/${id}/cancel`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+    })
+  } catch {
+    throw new Error('Impossible de contacter le serveur.')
   }
 
-  const cancelledEvent = await response.json()
-  saveEventToHistory(cancelledEvent)
-
-  return cancelledEvent
+  return handleResponse(response, "Impossible d'annuler l'événement")
 }
 
 export async function deleteEvent(id) {
-  const response = await fetch(`${API_URL}/events/${id}`, {
-    method: 'DELETE',
-    headers: getAuthHeaders(),
-  })
+  let response
 
-  if (!response.ok && response.status !== 204) {
-    const errorBody = await response.json().catch(() => null)
-    throw new Error(
-      errorBody?.message ||
-      `Impossible de supprimer l'événement (code ${response.status})`
-    )
+  try {
+    response = await fetch(`${API_URL}/events/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    })
+  } catch {
+    throw new Error('Impossible de contacter le serveur.')
   }
 
-  const history = readLocalHistory().filter(
-    (event) => String(event.id) !== String(id)
-  )
-  saveLocalHistory(history)
+  if (response.status === 401) {
+    throw new Error('Session expirée. Veuillez vous reconnecter.')
+  }
+
+  if (!response.ok && response.status !== 204) {
+    const data = await response.json().catch(() => null)
+
+    throw new Error(
+      data?.message ||
+      "Impossible de supprimer l'événement"
+    )
+  }
 
   return true
 }

@@ -1,3 +1,4 @@
+
 package com.isport.backend.controller;
 
 import com.isport.backend.dto.event.EventUpdateRequest;
@@ -29,33 +30,30 @@ public class EventController {
         return eventService.getUpcomingEvents();
     }
 
-    /**
-     * US-07: Consulter les détails d'un événement
-     */
+    // Get all events created by the connected user.
+    @GetMapping("/my-events")
+    public List<Event> getMyEvents() {
+        return eventService.getMyEvents();
+    }
+
     @GetMapping("/{id}")
     public Event getEventById(@PathVariable Long id) {
         return eventService.getEventById(id);
     }
 
-    /**
-     * US-09: Modifier un événement (réservé au créateur)
-     */
     @PutMapping("/{id}")
-    public Event updateEvent(@PathVariable Long id, @RequestBody EventUpdateRequest request) {
+    public Event updateEvent(
+            @PathVariable Long id,
+            @RequestBody EventUpdateRequest request
+    ) {
         return eventService.updateEvent(id, request);
     }
 
-    /**
-     * US-10: Annuler un événement (soft cancel)
-     */
     @PatchMapping("/{id}/cancel")
     public Event cancelEvent(@PathVariable Long id) {
         return eventService.cancelEvent(id);
     }
 
-    /**
-     * US-10: Supprimer un événement
-     */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteEvent(@PathVariable Long id) {

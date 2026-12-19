@@ -1,37 +1,8 @@
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  getUpcomingEvents,
-  getLocalCreatedEvents,
-} from '../services/eventService'
+import { getMyEvents } from '../services/eventService'
 import './Profile.css'
-
-function creatorMatchesUser(event, user) {
-  const creator = event?.creator
-
-  if (!creator || !user) return false
-
-  const sameEmail =
-    creator.email &&
-    user.email &&
-    creator.email.toLowerCase() === user.email.toLowerCase()
-
-  const sameLogin =
-    creator.login &&
-    user.login &&
-    creator.login.toLowerCase() === user.login.toLowerCase()
-
-  const creatorId = creator.id_user ?? creator.id
-  const userId = user.id_user ?? user.id
-
-  const sameId =
-    creatorId != null &&
-    userId != null &&
-    String(creatorId) === String(userId)
-
-  return Boolean(sameEmail || sameLogin || sameId)
-}
 
 function formatEventDate(date) {
   if (!date) return 'Date indisponible'
@@ -60,12 +31,13 @@ function getStatusLabel(status) {
   return statuses[status] || status || 'Non disponible'
 }
 
-function Profile({ user, onUpdate }) {
+function Profile({ user, onUpdate, onChangePassword }) {
   const [isEditing, setIsEditing] = useState(false)
   const [login, setLogin] = useState(user?.login || '')
   const [email, setEmail] = useState(user?.email || '')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [isSavingProfile, setIsSavingProfile] = useState(false)
 
   // Profile photo
   const photoStorageKey = `isport_profile_photo_${
@@ -88,6 +60,8 @@ function Profile({ user, onUpdate }) {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPasswords, setShowPasswords] = useState(false)
   const [passwordError, setPasswordError] = useState('')
+  const [passwordMessage, setPasswordMessage] = useState('')
+  const [isChangingPassword, setIsChangingPassword] = useState(false)
 
   // Event history
   const [history, setHistory] = useState([])
@@ -173,7 +147,7 @@ function Profile({ user, onUpdate }) {
     }
   }
 
-  // Load events created by the current user
+  // Load all events created by the authenticated user
   useEffect(() => {
     let active = true
 
@@ -182,69 +156,18 @@ function Profile({ user, onUpdate }) {
       setHistoryError('')
 
       try {
-        const localEvents = getLocalCreatedEvents()
-        let upcomingEvents = []
+        const result = await getMyEvents()
 
-        try {
-          const result = await getUpcomingEvents()
-
-          if (!Array.isArray(result)) {
-            throw new Error('Format des événements invalide.')
-          }
-
-          upcomingEvents = result
-        } catch (apiError) {
-          if (localEvents.length === 0) {
-            throw apiError
-          }
+        if (!Array.isArray(result)) {
+          throw new Error('Format des événements invalide.')
         }
 
-        // Keep only events belonging to the current user.
-        const userLocalEvents = localEvents.filter((event) =>
-          creatorMatchesUser(event, user)
-        )
-
-        const userUpcomingEvents = upcomingEvents.filter((event) =>
-          creatorMatchesUser(event, user)
-        )
-
-        // Merge and remove duplicates using event ID.
-        const allEvents = new Map()
-
-        userLocalEvents.forEach((event) => {
-          if (event?.id != null) {
-            allEvents.set(String(event.id), event)
-          }
-        })
-
-        userUpcomingEvents.forEach((event) => {
-          if (event?.id != null) {
-            allEvents.set(String(event.id), {
-              ...allEvents.get(String(event.id)),
-              ...event,
-            })
-          }
-        })
-
-        const userEvents = Array.from(allEvents.values()).sort(
-          (a, b) => {
-            const dateA = new Date(
-              `${a.date || ''}T${a.heure || '00:00'}`
-            )
-
-            const dateB = new Date(
-              `${b.date || ''}T${b.heure || '00:00'}`
-            )
-
-            return dateB - dateA
-          }
-        )
-
         if (active) {
-          setHistory(userEvents)
+          setHistory(result)
         }
       } catch (err) {
         if (active) {
+          setHistory([])
           setHistoryError(
             err.message || "Impossible de charger l'historique."
           )
@@ -276,8 +199,8 @@ function Profile({ user, onUpdate }) {
     setIsEditing(false)
   }
 
-  // Save profile information
-  const handleSave = (event) => {
+  // Save profile information through the backend
+  const handleSave = async (event) => {
     event.preventDefault()
 
     setError('')
@@ -329,28 +252,34 @@ function Profile({ user, onUpdate }) {
       return
     }
 
+    setIsSavingProfile(true)
+
     try {
-      onUpdate({
+      await onUpdate({
         login: cleanLogin,
         email: cleanEmail,
       })
 
       setLogin(cleanLogin)
       setEmail(cleanEmail)
-      setMessage('Modifications enregistrées dans cette session.')
+      setMessage('Modifications enregistrées avec succès.')
       setIsEditing(false)
     } catch (err) {
       setError(
         err.message ||
           "Une erreur est survenue lors de la modification du profil."
       )
+    } finally {
+      setIsSavingProfile(false)
     }
   }
 
-  // Validate password form (does not update server password)
-  const handlePasswordChange = (event) => {
+  // Change password through the backend
+  const handlePasswordChange = async (event) => {
     event.preventDefault()
+
     setPasswordError('')
+    setPasswordMessage('')
 
     if (!currentPassword || !newPassword || !confirmPassword) {
       setPasswordError('Veuillez remplir tous les champs.')
@@ -399,14 +328,38 @@ function Profile({ user, onUpdate }) {
       return
     }
 
-    setCurrentPassword('')
-    setNewPassword('')
-    setConfirmPassword('')
-    setShowPasswords(false)
+    if (typeof onChangePassword !== 'function') {
+      setPasswordError(
+        "La modification du mot de passe n'est pas disponible actuellement."
+      )
+      return
+    }
 
-    setPasswordError(
-      "Vos informations sont valides, mais aucun changement n'a été effectué. La modification réelle nécessite une API sécurisée côté serveur."
-    )
+    setIsChangingPassword(true)
+
+    try {
+      await onChangePassword({
+        currentPassword,
+        newPassword,
+        confirmNewPassword: confirmPassword,
+      })
+
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+      setShowPasswords(false)
+
+      setPasswordMessage(
+        'Votre mot de passe a été modifié avec succès.'
+      )
+    } catch (err) {
+      setPasswordError(
+        err.message ||
+          "Une erreur est survenue lors de la modification du mot de passe."
+      )
+    } finally {
+      setIsChangingPassword(false)
+    }
   }
 
   const handleResetPassword = () => {
@@ -414,12 +367,12 @@ function Profile({ user, onUpdate }) {
     setNewPassword('')
     setConfirmPassword('')
     setPasswordError('')
+    setPasswordMessage('')
     setShowPasswords(false)
   }
 
   return (
     <div className="profile-page">
-
       {/* PROFILE HEADER */}
       <div className="profile-header">
         <div>
@@ -450,7 +403,6 @@ function Profile({ user, onUpdate }) {
         <div className="profile-cover" />
 
         <div className="profile-content">
-
           {/* PROFILE PHOTO */}
           <div className="profile-photo-section">
             <div className="profile-avatar">
@@ -561,10 +513,17 @@ function Profile({ user, onUpdate }) {
               </div>
 
               <div className="profile-actions">
-                <button type="button" onClick={handleCancel}>
+                <button
+                  type="button"
+                  onClick={handleCancel}
+                  disabled={isSavingProfile}
+                >
                   Annuler
                 </button>
-                <button type="submit">Enregistrer</button>
+
+                <button type="submit" disabled={isSavingProfile}>
+                  {isSavingProfile ? 'Enregistrement...' : 'Enregistrer'}
+                </button>
               </div>
             </form>
           ) : (
@@ -606,6 +565,12 @@ function Profile({ user, onUpdate }) {
             </p>
           )}
 
+          {passwordMessage && (
+            <p className="profile-message" role="status">
+              {passwordMessage}
+            </p>
+          )}
+
           <form className="profile-form" onSubmit={handlePasswordChange}>
             <div className="profile-form-group">
               <label htmlFor="current-password">
@@ -618,6 +583,7 @@ function Profile({ user, onUpdate }) {
                 onChange={(e) => {
                   setCurrentPassword(e.target.value)
                   setPasswordError('')
+                  setPasswordMessage('')
                 }}
                 autoComplete="current-password"
                 required
@@ -635,6 +601,7 @@ function Profile({ user, onUpdate }) {
                 onChange={(e) => {
                   setNewPassword(e.target.value)
                   setPasswordError('')
+                  setPasswordMessage('')
                 }}
                 minLength={8}
                 autoComplete="new-password"
@@ -653,6 +620,7 @@ function Profile({ user, onUpdate }) {
                 onChange={(e) => {
                   setConfirmPassword(e.target.value)
                   setPasswordError('')
+                  setPasswordMessage('')
                 }}
                 minLength={8}
                 autoComplete="new-password"
@@ -672,12 +640,18 @@ function Profile({ user, onUpdate }) {
             </div>
 
             <div className="profile-actions">
-              <button type="button" onClick={handleResetPassword}>
+              <button
+                type="button"
+                onClick={handleResetPassword}
+                disabled={isChangingPassword}
+              >
                 Réinitialiser
               </button>
 
-              <button type="submit">
-                Vérifier le mot de passe
+              <button type="submit" disabled={isChangingPassword}>
+                {isChangingPassword
+                  ? 'Modification...'
+                  : 'Modifier le mot de passe'}
               </button>
             </div>
           </form>
@@ -721,8 +695,7 @@ function Profile({ user, onUpdate }) {
             <div className="history-empty-icon">📅</div>
             <h3>Aucun événement trouvé</h3>
             <p>
-              Les événements que vous créez apparaîtront ici si leurs
-              informations permettent d'identifier leur créateur.
+              Les événements que vous créez apparaîtront ici.
             </p>
             <Link to="/creer-match" className="history-create-link">
               Créer un événement
