@@ -74,9 +74,11 @@ public class SecurityConfig {
                 })
             )
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                 .requestMatchers("/api/auth/me").authenticated()
                 .requestMatchers("/", "/error", "/api/sports/**", "/api/auth/**", "/ws").permitAll()
                 .anyRequest().authenticated()
+                
             )
             .addFilterBefore(
                 jwtAuthenticationFilter,
