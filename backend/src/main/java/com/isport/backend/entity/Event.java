@@ -1,9 +1,14 @@
+
 package com.isport.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name = "events")
@@ -54,11 +59,21 @@ public class Event {
     @JoinColumn(name = "creator_id")
     private User creator;
 
+    // Existing timestamps
     @Column(name = "created_at", updatable = false)
     private java.time.LocalDateTime createdAt = java.time.LocalDateTime.now();
 
     @Column(name = "updated_at")
     private java.time.LocalDateTime updatedAt;
+
+    // US-11/12/13: registered participants
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+            name = "event_participants",
+            joinColumns = @JoinColumn(name = "event_id"),
+            inverseJoinColumns = @JoinColumn(name = "user_id")
+    )
+    private Set<User> participants = new HashSet<>();
 
     public Event() {
     }
@@ -182,6 +197,7 @@ public class Event {
         this.creator = creator;
     }
 
+    // Existing timestamp accessors
     public java.time.LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -196,5 +212,43 @@ public class Event {
 
     public void setUpdatedAt(java.time.LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    // Participation methods
+    @JsonIgnore
+    public Set<User> getParticipants() {
+        return participants;
+    }
+
+    public void setParticipants(Set<User> participants) {
+        this.participants = participants;
+    }
+
+    public int getParticipantsCount() {
+        return participants.size();
+    }
+
+    public List<String> getParticipantLogins() {
+        return participants.stream()
+                .map(User::getLogin)
+                .sorted()
+                .toList();
+    }
+
+    public boolean isFull() {
+        return participants.size() >= maxParticipants;
+    }
+
+    public boolean hasParticipant(User user) {
+        return user != null && participants.stream()
+                .anyMatch(p -> p.getLogin().equalsIgnoreCase(user.getLogin()));
+    }
+
+    public void addParticipant(User user) {
+        participants.add(user);
+    }
+
+    public void removeParticipant(User user) {
+        participants.removeIf(p -> p.getLogin().equalsIgnoreCase(user.getLogin()));
     }
 }

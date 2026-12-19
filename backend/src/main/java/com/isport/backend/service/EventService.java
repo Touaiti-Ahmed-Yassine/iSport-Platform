@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
@@ -150,6 +151,10 @@ public class EventService {
             if (request.getMaxParticipants() < 1) {
                 throw badRequest("Le nombre maximum de participants doit être au moins 1");
             }
+            if (request.getMaxParticipants() < event.getParticipants().size()) {
+                throw badRequest("Le maximum ne peut pas être inférieur au nombre d'inscrits ("
+                        + event.getParticipants().size() + ")");
+            }
             event.setMaxParticipants(request.getMaxParticipants());
         }
 
@@ -161,7 +166,97 @@ public class EventService {
             }
         }
 
+        // US-13 : le statut suit le nombre de places (si le statut n'est pas imposé)
+        if (request.getStatus() == null || request.getStatus().isBlank()) {
+            refreshStatus(event);
+        }
+
         return eventRepository.save(event);
+    }
+
+    /**
+     * US-11: Rejoindre un événement
+     */
+    @Transactional
+    public Event joinEvent(Long id) {
+        return joinEvent(id, getCurrentUsername());
+    }
+
+    @Transactional
+    public Event joinEvent(Long id, String currentUsername) {
+        User user = requireUser(currentUsername);
+        Event event = getEventForUpdate(id);
+        ensureJoinable(event);
+
+        if (event.hasParticipant(user)) {
+            throw conflict("Vous participez déjà à cet événement");
+        }
+        if (event.isFull()) {
+            throw conflict("Cet événement est complet");
+        }
+
+        event.addParticipant(user);
+        refreshStatus(event);
+        return eventRepository.save(event);
+    }
+
+    /**
+     * US-12: Quitter un événement
+     */
+    @Transactional
+    public Event leaveEvent(Long id) {
+        return leaveEvent(id, getCurrentUsername());
+    }
+
+    @Transactional
+    public Event leaveEvent(Long id, String currentUsername) {
+        User user = requireUser(currentUsername);
+        Event event = getEventForUpdate(id);
+        ensureJoinable(event);
+
+        if (!event.hasParticipant(user)) {
+            throw conflict("Vous ne participez pas à cet événement");
+        }
+
+        event.removeParticipant(user);
+        refreshStatus(event);
+        return eventRepository.save(event);
+    }
+
+    /**
+     * US-13: COMPLET quand toutes les places sont prises, OUVERT quand une place se libère.
+     * Les statuts ANNULE et TERMINE ne changent jamais ici.
+     */
+    private void refreshStatus(Event event) {
+        if (event.getStatus() == EventStatus.OUVERT && event.isFull()) {
+            event.setStatus(EventStatus.COMPLET);
+        } else if (event.getStatus() == EventStatus.COMPLET && !event.isFull()) {
+            event.setStatus(EventStatus.OUVERT);
+        }
+    }
+
+    private void ensureJoinable(Event event) {
+        if (event.getStatus() == EventStatus.ANNULE) {
+            throw conflict("Cet événement est annulé");
+        }
+        if (event.getStatus() == EventStatus.TERMINE
+                || !LocalDateTime.of(event.getDate(), event.getHeure()).isAfter(LocalDateTime.now())) {
+            throw conflict("Cet événement est déjà passé");
+        }
+    }
+
+    private Event getEventForUpdate(Long id) {
+        return eventRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Événement introuvable avec l'id : " + id));
+    }
+
+    private User requireUser(String currentUsername) {
+        if (currentUsername == null || currentUsername.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Utilisateur non authentifié");
+        }
+        return userRepository.findByEmail(currentUsername)
+                .or(() -> userRepository.findByLogin(currentUsername))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Utilisateur introuvable"));
     }
 
     /**
@@ -222,6 +317,10 @@ public class EventService {
             return null;
         }
         return auth.getName();
+    }
+
+    private ResponseStatusException conflict(String message) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, message);
     }
 
     private ResponseStatusException badRequest(String message) {
