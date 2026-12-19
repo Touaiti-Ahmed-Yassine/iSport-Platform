@@ -1,3 +1,5 @@
+
+import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import logo from '../assets/logo.png'
 import './Navbar.css'
@@ -11,26 +13,77 @@ const LINKS = [
 ]
 
 function Navbar() {
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  function closeMenu() {
+    setMenuOpen(false)
+  }
+
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        closeMenu()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [])
+
   return (
     <header className="navbar">
       <div className="navbar-inner">
-        <NavLink to="/tableau-de-bord" className="navbar-logo">
-          <img src={logo} alt="iSport - Connect. Play. Discover." />
+
+        <NavLink
+          to="/tableau-de-bord"
+          className="navbar-logo"
+          onClick={closeMenu}
+          aria-label="iSport - Accueil"
+        >
+          <img
+            src={logo}
+            alt="iSport - Connect. Play. Discover."
+          />
         </NavLink>
 
-        <nav className="navbar-links">
+        <button
+          type="button"
+          className="navbar-menu-toggle"
+          onClick={() => setMenuOpen((current) => !current)}
+          aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+          aria-expanded={menuOpen}
+          aria-controls="navbar-navigation"
+        >
+          <span aria-hidden="true" />
+          <span aria-hidden="true" />
+          <span aria-hidden="true" />
+        </button>
+
+        <nav
+          id="navbar-navigation"
+          className={`navbar-links ${menuOpen ? 'navbar-links-open' : ''}`}
+          aria-label="Navigation principale"
+        >
           {LINKS.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
+              end={link.to === '/tableau-de-bord'}
+              onClick={closeMenu}
               className={({ isActive }) =>
-                isActive ? 'navbar-link navbar-link-active' : 'navbar-link'
+                isActive
+                  ? 'navbar-link navbar-link-active'
+                  : 'navbar-link'
               }
             >
               {link.label}
             </NavLink>
           ))}
         </nav>
+
       </div>
     </header>
   )

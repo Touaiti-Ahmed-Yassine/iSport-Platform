@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { getUpcomingEvents } from '../services/eventService'
@@ -11,8 +12,8 @@ const SPORT_ICONS = [
   ['tennis', '🎾', 'lime'],
 ]
 
-function sportLook(name) {
-  const lower = name.toLowerCase()
+function sportLook(name = '') {
+  const lower = String(name).toLowerCase()
   const found = SPORT_ICONS.find(([key]) => lower.includes(key))
   return found
     ? { icon: found[1], tone: found[2] }
@@ -67,7 +68,10 @@ function Icon({ name }) {
 }
 
 function startOf(event) {
-  return new Date(`${event.date}T${event.heure}`)
+  if (!event?.date || !event?.heure) return new Date(NaN)
+
+  const time = String(event.heure).slice(0, 8)
+  return new Date(`${event.date}T${time}`)
 }
 
 function localDateString(date) {
@@ -78,7 +82,10 @@ function localDateString(date) {
 }
 
 function formatDay(event) {
-  return startOf(event).toLocaleDateString('fr-FR', {
+  const date = startOf(event)
+  if (Number.isNaN(date.getTime())) return 'Date non disponible'
+
+  return date.toLocaleDateString('fr-FR', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -86,6 +93,8 @@ function formatDay(event) {
 }
 
 function formatTime(date) {
+  if (Number.isNaN(date.getTime())) return '--:--'
+
   return date.toLocaleTimeString('fr-FR', {
     hour: '2-digit',
     minute: '2-digit',
@@ -93,36 +102,53 @@ function formatTime(date) {
 }
 
 function formatDuration(minutes) {
-  if (!minutes) return ''
+  if (minutes == null || minutes <= 0) return ''
+
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
+
   if (hours === 0) return `${rest} min`
   return rest === 0 ? `${hours}h` : `${hours}h${String(rest).padStart(2, '0')}`
 }
 
 function timeRange(event) {
   const start = startOf(event)
+  if (Number.isNaN(start.getTime())) return '--:--'
   if (!event.dureeMinutes) return formatTime(start)
+
   const end = new Date(start.getTime() + event.dureeMinutes * 60000)
   return `${formatTime(start)} - ${formatTime(end)}`
 }
 
 function timeUntil(event, now) {
-  const minutes = Math.round((startOf(event) - now) / 60000)
+  const start = startOf(event)
+  if (Number.isNaN(start.getTime())) return ''
+
+  const minutes = Math.ceil((start - now) / 60000)
+
   if (minutes <= 0) return 'Maintenant'
+
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
+
   if (hours === 0) return `Dans ${rest} min`
   return `Dans ${hours}h ${String(rest).padStart(2, '0')}`
 }
 
 function whenBadge(event, now, weekLimit) {
   const today = localDateString(now)
-  const tomorrow = localDateString(new Date(now.getTime() + 24 * 60 * 60 * 1000))
+  const tomorrow = localDateString(
+    new Date(now.getTime() + 24 * 60 * 60 * 1000)
+  )
 
   if (event.date === today) return { label: "AUJOURD'HUI", tone: 'lime' }
   if (event.date === tomorrow) return { label: 'DEMAIN', tone: 'cyan' }
-  if (startOf(event) <= weekLimit) return { label: 'CETTE SEMAINE', tone: 'lav' }
+
+  const date = startOf(event)
+  if (!Number.isNaN(date.getTime()) && date <= weekLimit) {
+    return { label: 'CETTE SEMAINE', tone: 'lav' }
+  }
+
   return null
 }
 
@@ -137,18 +163,38 @@ function Dashboard() {
   const [filter, setFilter] = useState('all')
   const [now, setNow] = useState(() => new Date())
 
+  // Update the countdown every minute.
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNow(new Date())
+    }, 60000)
+
+    return () => clearInterval(interval)
+  }, [])
+
+  // Load upcoming events.
   useEffect(() => {
     let ignore = false
 
     async function loadEvents() {
+      setLoading(true)
+      setError('')
+
       try {
         const data = await getUpcomingEvents()
+
+        if (!Array.isArray(data)) {
+          throw new Error('Format des événements invalide.')
+        }
+
         if (!ignore) {
           setEvents(data)
           setNow(new Date())
         }
       } catch (err) {
-        if (!ignore) setError(err.message)
+        if (!ignore) {
+          setError(err.message || 'Impossible de charger les événements.')
+        }
       } finally {
         if (!ignore) setLoading(false)
       }
@@ -170,15 +216,27 @@ function Dashboard() {
   const todayString = localDateString(now)
   const weekLimit = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
 
-  const todayEvents = events.filter((event) => event.date === todayString)
-  const matchOfDay = todayEvents[0]
-  const otherEvents = events.filter((event) => event !== matchOfDay)
-  const weekEvents = otherEvents.filter((event) => startOf(event) <= weekLimit)
-  const shownEvents = filter === 'week' ? weekEvents : otherEvents
-  const weekCount = events.filter((event) => startOf(event) <= weekLimit).length
+  const validEvents = events.filter((event) => !Number.isNaN(startOf(event).getTime()))
 
-  const sportCounts = events.reduce((counts, event) => {
-    const name = event.sport.name
+  const todayEvents = validEvents.filter(
+    (event) => event.date === todayString
+  )
+
+  const matchOfDay = todayEvents[0]
+  const otherEvents = validEvents.filter((event) => event !== matchOfDay)
+
+  const weekEvents = otherEvents.filter(
+    (event) => startOf(event) <= weekLimit
+  )
+
+  const shownEvents = filter === 'week' ? weekEvents : otherEvents
+
+  const weekCount = validEvents.filter(
+    (event) => startOf(event) <= weekLimit
+  ).length
+
+  const sportCounts = validEvents.reduce((counts, event) => {
+    const name = event.sport?.name || 'Sport non précisé'
     counts[name] = (counts[name] || 0) + 1
     return counts
   }, {})
@@ -188,7 +246,9 @@ function Dashboard() {
     month: 'long',
   })
 
-  const matchLook = matchOfDay ? sportLook(matchOfDay.sport.name) : null
+  const matchLook = matchOfDay
+    ? sportLook(matchOfDay.sport?.name)
+    : null
 
   return (
     <section className="dashboard">
@@ -264,7 +324,7 @@ function Dashboard() {
                 <div className="db-info">
                   <div className="db-tags">
                     <span className="db-badge db-badge-cyan">
-                      {matchOfDay.sport.name}
+                      {matchOfDay.sport?.name || 'Sport non précisé'}
                     </span>
                     <span className="db-badge db-badge-lime">
                       {matchOfDay.maxParticipants} joueurs max
@@ -327,7 +387,7 @@ function Dashboard() {
             ) : (
               <ul className="db-list">
                 {shownEvents.map((event) => {
-                  const look = sportLook(event.sport.name)
+                  const look = sportLook(event.sport?.name)
                   const badge = whenBadge(event, now, weekLimit)
 
                   return (
@@ -362,7 +422,7 @@ function Dashboard() {
                       <div className="db-side">
                         <strong>{event.maxParticipants} joueurs max</strong>
                         <span className="db-muted">
-                          {event.sport.name}
+                          {event.sport?.name || 'Sport non précisé'}
                           {event.dureeMinutes
                             ? ` · ${formatDuration(event.dureeMinutes)}`
                             : ''}
@@ -383,7 +443,7 @@ function Dashboard() {
               <h3 className="db-aside-title">Récapitulatif</h3>
               <div className="db-stats">
                 <div className="db-stat">
-                  <strong>{events.length}</strong>
+                  <strong>{validEvents.length}</strong>
                   <span>À venir</span>
                 </div>
                 <div className="db-stat">

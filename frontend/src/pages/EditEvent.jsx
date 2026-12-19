@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { getEventById, updateEvent, getSports } from '../services/eventService'
@@ -14,12 +15,11 @@ const SPORT_ICONS = [
   ['foot', '⚽'],
   ['basket', '🏀'],
   ['volley', '🏐'],
-  ['frisbee', '🥏'],
   ['tennis', '🎾'],
 ]
 
 function iconFor(name = '') {
-  const lower = name.toLowerCase()
+  const lower = String(name).toLowerCase()
   const found = SPORT_ICONS.find(([key]) => lower.includes(key))
   return found ? found[1] : '🏅'
 }
@@ -28,28 +28,45 @@ function openPicker(ref) {
   try {
     ref.current?.showPicker()
   } catch {
-    // Navigateur sans showPicker
+    // Browser without showPicker support
   }
 }
 
 function validate(form) {
   const errors = {}
 
-  if (!form.titre.trim()) errors.titre = 'Le titre est obligatoire'
+  if (!form.titre.trim()) {
+    errors.titre = 'Le titre est obligatoire'
+  } else if (form.titre.trim().length < 3) {
+    errors.titre = 'Le titre doit contenir au moins 3 caractères'
+  }
+
   if (!form.sportId) errors.sportId = 'Choisis un sport'
   if (!form.lieu.trim()) errors.lieu = 'Le lieu est obligatoire'
+
   if (!form.date) errors.date = 'La date est obligatoire'
   if (!form.heure) errors.heure = "L'heure est obligatoire"
 
   if (form.date && form.heure) {
     const start = new Date(`${form.date}T${form.heure}`)
-    if (start <= new Date()) {
+
+    if (Number.isNaN(start.getTime())) {
+      errors.date = 'Date ou heure invalide'
+    } else if (start <= new Date()) {
       errors.date = "La date et l'heure doivent être dans le futur"
     }
   }
 
-  if (form.maxParticipants < 1) {
-    errors.maxParticipants = 'Au moins 1 joueur'
+  const players = Number(form.maxParticipants)
+
+  if (!Number.isInteger(players) || players < 1) {
+    errors.maxParticipants = 'Au moins 1 joueur est obligatoire'
+  } else if (players > 100) {
+    errors.maxParticipants = 'Maximum 100 joueurs'
+  }
+
+  if (![60, 90, 120].includes(Number(form.dureeMinutes))) {
+    errors.dureeMinutes = 'Choisis une durée valide'
   }
 
   return errors
@@ -81,41 +98,56 @@ function EditEvent() {
         const [eventData, sportsData, user] = await Promise.all([
           getEventById(id),
           getSports(),
-          getCurrentUser().catch(() => null),
+          getCurrentUser(),
         ])
 
-        if (!ignore) {
-          // Contrôle autorisation UI
-          if (
-            eventData.creator &&
-            user &&
-            eventData.creator.email !== user.email &&
-            eventData.creator.login !== user.login
-          ) {
-            setLoadError("Vous n'êtes pas autorisé à modifier cet événement.")
-            return
-          }
+        if (ignore) return
 
-          setSports(sportsData)
-          setForm({
-            titre: eventData.titre || '',
-            sportId: eventData.sport?.id ? String(eventData.sport.id) : '',
-            date: eventData.date || '',
-            heure: eventData.heure ? eventData.heure.slice(0, 5) : '',
-            dureeMinutes: eventData.dureeMinutes || 90,
-            lieu: eventData.lieu || '',
-            maxParticipants: eventData.maxParticipants || 10,
-            description: eventData.description || '',
-          })
+        if (!eventData || !user) {
+          setLoadError('Connexion requise pour modifier cet événement.')
+          return
         }
+
+        // UI authorization check only; the backend must enforce ownership.
+        const creator = eventData.creator
+
+        if (
+          !creator ||
+          (creator.email !== user.email &&
+            creator.login !== user.login)
+        ) {
+          setLoadError("Vous n'êtes pas autorisé à modifier cet événement.")
+          return
+        }
+
+        if (!Array.isArray(sportsData)) {
+          throw new Error('Impossible de récupérer la liste des sports.')
+        }
+
+        setSports(sportsData)
+
+        setForm({
+          titre: eventData.titre || '',
+          sportId: eventData.sport?.id
+            ? String(eventData.sport.id)
+            : '',
+          date: eventData.date || '',
+          heure: eventData.heure
+            ? eventData.heure.slice(0, 5)
+            : '',
+          dureeMinutes: eventData.dureeMinutes || 90,
+          lieu: eventData.lieu || '',
+          maxParticipants: eventData.maxParticipants || 10,
+          description: eventData.description || '',
+        })
       } catch (err) {
         if (!ignore) {
-          setLoadError(err.message || "Impossible de charger l'événement à modifier.")
+          setLoadError(
+            err.message || "Impossible de charger l'événement à modifier."
+          )
         }
       } finally {
-        if (!ignore) {
-          setLoading(false)
-        }
+        if (!ignore) setLoading(false)
       }
     }
 
@@ -128,21 +160,58 @@ function EditEvent() {
 
   function handleChange(event) {
     const { name, value } = event.target
-    setForm((current) => ({ ...current, [name]: value }))
+
+    setForm((current) => ({
+      ...current,
+      [name]: value,
+    }))
+
+    setErrors((current) => ({
+      ...current,
+      [name]: '',
+    }))
+
+    setSubmitError('')
   }
 
   function selectSport(sportId) {
-    setForm((current) => ({ ...current, sportId: String(sportId) }))
+    setForm((current) => ({
+      ...current,
+      sportId: String(sportId),
+    }))
+
+    setErrors((current) => ({
+      ...current,
+      sportId: '',
+    }))
+
+    setSubmitError('')
   }
 
   function selectDuration(minutes) {
-    setForm((current) => ({ ...current, dureeMinutes: minutes }))
+    setForm((current) => ({
+      ...current,
+      dureeMinutes: minutes,
+    }))
+
+    setErrors((current) => ({
+      ...current,
+      dureeMinutes: '',
+    }))
   }
 
   function changePlayers(delta) {
     setForm((current) => ({
       ...current,
-      maxParticipants: Math.max(1, current.maxParticipants + delta),
+      maxParticipants: Math.min(
+        100,
+        Math.max(1, Number(current.maxParticipants) + delta)
+      ),
+    }))
+
+    setErrors((current) => ({
+      ...current,
+      maxParticipants: '',
     }))
   }
 
@@ -157,6 +226,7 @@ function EditEvent() {
 
     try {
       setSubmitting(true)
+
       await updateEvent(id, {
         titre: form.titre.trim(),
         sportId: Number(form.sportId),
@@ -165,11 +235,14 @@ function EditEvent() {
         dureeMinutes: Number(form.dureeMinutes),
         lieu: form.lieu.trim(),
         maxParticipants: Number(form.maxParticipants),
-        description: form.description ? form.description.trim() : null,
+        description: form.description.trim() || null,
       })
+
       navigate(`/events/${id}`)
     } catch (err) {
-      setSubmitError(err.message || 'Impossible de mettre à jour le match')
+      setSubmitError(
+        err.message || 'Impossible de mettre à jour le match.'
+      )
     } finally {
       setSubmitting(false)
     }
@@ -187,8 +260,14 @@ function EditEvent() {
     return (
       <div className="create-match" style={{ textAlign: 'center', padding: '60px 20px' }}>
         <h2>Accès refusé ou événement introuvable</h2>
-        <p style={{ color: '#ef4444', margin: '14px 0 24px' }}>{loadError}</p>
-        <Link to="/tableau-de-bord" className="cm-button-primary" style={{ textDecoration: 'none', display: 'inline-block' }}>
+        <p style={{ color: '#ef4444', margin: '14px 0 24px' }}>
+          {loadError}
+        </p>
+        <Link
+          to="/tableau-de-bord"
+          className="cm-button-primary"
+          style={{ textDecoration: 'none', display: 'inline-block' }}
+        >
           Retour au tableau de bord
         </Link>
       </div>
@@ -200,12 +279,11 @@ function EditEvent() {
       <header className="cm-header">
         <h2>Modifier le match</h2>
         <p>
-          Mettez à jour les informations de votre match. Les modifications seront enregistrées et visibles par tous les sportifs.
+          Mettez à jour les informations de votre match.
         </p>
       </header>
 
       <form onSubmit={handleSubmit} noValidate>
-        {/* Titre */}
         <div className="cm-section">
           <h3 className="cm-label">
             <span className="cm-step">1</span>TITRE DU MATCH
@@ -214,6 +292,7 @@ function EditEvent() {
             <input
               name="titre"
               type="text"
+              maxLength={100}
               placeholder="Ex : Pickup Game du samedi"
               value={form.titre}
               onChange={handleChange}
@@ -223,7 +302,6 @@ function EditEvent() {
           </div>
         </div>
 
-        {/* Sport */}
         <div className="cm-section">
           <h3 className="cm-label">
             <span className="cm-step">2</span>SPORT CONCERNÉ
@@ -231,6 +309,7 @@ function EditEvent() {
           <div className="cm-sports-grid">
             {sports.map((sport) => {
               const selected = String(sport.id) === form.sportId
+
               return (
                 <button
                   type="button"
@@ -244,10 +323,12 @@ function EditEvent() {
               )
             })}
           </div>
+          {sports.length === 0 && (
+            <span className="cm-error">Aucun sport disponible.</span>
+          )}
           {errors.sportId && <span className="cm-error">{errors.sportId}</span>}
         </div>
 
-        {/* Lieu */}
         <div className="cm-section">
           <h3 className="cm-label">
             <span className="cm-step">3</span>LIEU DE RENCONTRE
@@ -256,6 +337,7 @@ function EditEvent() {
             <input
               name="lieu"
               type="text"
+              maxLength={150}
               placeholder="Ex : Gymnase municipal, Parc du Belvédère..."
               value={form.lieu}
               onChange={handleChange}
@@ -265,7 +347,6 @@ function EditEvent() {
           </div>
         </div>
 
-        {/* Date, Heure & Durée */}
         <div className="cm-section">
           <h3 className="cm-label">
             <span className="cm-step">4</span>DATE, HEURE & DURÉE
@@ -277,6 +358,7 @@ function EditEvent() {
                 ref={dateRef}
                 name="date"
                 type="date"
+                min={new Date().toLocaleDateString('en-CA')}
                 value={form.date}
                 onChange={handleChange}
                 className={errors.date ? 'cm-input-error' : ''}
@@ -313,11 +395,13 @@ function EditEvent() {
                   </button>
                 ))}
               </div>
+              {errors.dureeMinutes && (
+                <span className="cm-error">{errors.dureeMinutes}</span>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Joueurs Max */}
         <div className="cm-section">
           <h3 className="cm-label">
             <span className="cm-step">5</span>NOMBRE MAX DE JOUEURS
@@ -331,11 +415,14 @@ function EditEvent() {
             >
               -
             </button>
-            <span className="cm-step-value">{form.maxParticipants} joueurs</span>
+            <span className="cm-step-value">
+              {form.maxParticipants} joueurs
+            </span>
             <button
               type="button"
               className="cm-step-btn"
               onClick={() => changePlayers(1)}
+              disabled={form.maxParticipants >= 100}
             >
               +
             </button>
@@ -345,7 +432,6 @@ function EditEvent() {
           )}
         </div>
 
-        {/* Description & Consignes */}
         <div className="cm-section">
           <h3 className="cm-label">
             <span className="cm-step">6</span>DESCRIPTION & CONSIGNES (OPTIONNEL)
@@ -354,6 +440,7 @@ function EditEvent() {
             <textarea
               name="description"
               rows={3}
+              maxLength={1000}
               placeholder="Ex : Prévoir des chasubles, niveau intermédiaire bienvenu..."
               value={form.description}
               onChange={handleChange}
@@ -370,16 +457,23 @@ function EditEvent() {
           </div>
         </div>
 
-        {submitError && <div className="cm-submit-error">{submitError}</div>}
+        {submitError && (
+          <div className="cm-submit-error">{submitError}</div>
+        )}
 
         <div className="cm-actions">
-          <Link to={`/events/${id}`} className="cm-button-secondary" style={{ textDecoration: 'none', textAlign: 'center' }}>
+          <Link
+            to={`/events/${id}`}
+            className="cm-button-secondary"
+            style={{ textDecoration: 'none', textAlign: 'center' }}
+          >
             Annuler
           </Link>
+
           <button
             type="submit"
             className="cm-button-primary"
-            disabled={submitting}
+            disabled={submitting || sports.length === 0}
           >
             {submitting ? 'Enregistrement...' : 'Enregistrer les modifications'}
           </button>

@@ -1,0 +1,391 @@
+
+/* ========================================
+   iSPORT - SPORTS MANAGEMENT
+======================================== */
+
+.sports-page {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 20px 48px;
+  box-sizing: border-box;
+  color: #131a2e;
+}
+
+/* ========================================
+   HEADER
+======================================== */
+
+.sports-header {
+  margin-bottom: 30px;
+}
+
+.sports-header h1 {
+  margin: 0 0 8px;
+  font-size: clamp(28px, 4vw, 36px);
+  font-weight: 800;
+  letter-spacing: -1px;
+  color: #131a2e;
+}
+
+.sports-header p {
+  margin: 0;
+  color: #64748b;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* ========================================
+   PANELS
+======================================== */
+
+.sports-panel {
+  position: relative;
+  background: rgba(255, 255, 255, 0.92);
+  padding: 30px;
+  border: 1px solid rgba(203, 213, 225, 0.65);
+  border-radius: 18px;
+  margin-bottom: 24px;
+  box-shadow:
+    0 8px 24px rgba(15, 23, 42, 0.04),
+    0 2px 6px rgba(15, 23, 42, 0.02);
+  transition:
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.sports-panel:hover {
+  border-color: rgba(0, 102, 128, 0.2);
+  box-shadow:
+    0 12px 30px rgba(15, 23, 42, 0.06),
+    0 3px 8px rgba(15, 23, 42, 0.03);
+}
+
+.sports-panel h2 {
+  margin: 0 0 24px;
+  padding-left: 14px;
+  border-left: 4px solid #006680;
+  font-size: 21px;
+  font-weight: 750;
+  line-height: 1.4;
+  color: #131a2e;
+}
+
+/* ========================================
+   FORM
+======================================== */
+
+.sports-panel form {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.sports-panel input {
+  flex: 1;
+  min-width: 220px;
+  min-height: 48px;
+  padding: 13px 16px;
+  border: 1px solid #e0e7f0;
+  border-radius: 11px;
+  background: #f5f7fc;
+  color: #172033;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  box-sizing: border-box;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.sports-panel input::placeholder {
+  color: #94a3b8;
+}
+
+.sports-panel input:hover:not(:disabled) {
+  border-color: #b7c9d8;
+}
+
+.sports-panel input:focus {
+  border-color: #00a3cc;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(0, 163, 204, 0.12);
+}
+
+.sports-panel input:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* ========================================
+   BUTTONS
+======================================== */
+
+.sports-panel button {
+  min-height: 44px;
+  padding: 12px 20px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #006680;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 650;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.sports-panel button:hover:not(:disabled) {
+  background: #0085a5;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px rgba(0, 102, 128, 0.16);
+}
+
+.sports-panel button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.sports-panel button:focus-visible {
+  outline: 3px solid rgba(0, 163, 204, 0.3);
+  outline-offset: 3px;
+}
+
+.sports-panel button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* ========================================
+   SPORTS LIST
+======================================== */
+
+.sports-list {
+  display: grid;
+  gap: 12px;
+}
+
+.sport-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 20px;
+  border: 1px solid #e6eaf4;
+  border-radius: 13px;
+  background: #f5f7fc;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.sport-item:hover {
+  background: #ffffff;
+  border-color: rgba(0, 102, 128, 0.25);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
+}
+
+.sport-item span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 700;
+  color: #172033;
+}
+
+.sport-item .actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+
+.sport-item .actions button {
+  min-height: 38px;
+  padding: 9px 15px;
+  font-size: 12px;
+}
+
+/* ========================================
+   DELETE BUTTON
+======================================== */
+
+.sport-item .delete-button {
+  background: #dc2626;
+}
+
+.sport-item .delete-button:hover:not(:disabled) {
+  background: #b91c1c;
+  box-shadow: 0 5px 12px rgba(220, 38, 38, 0.16);
+}
+
+/* ========================================
+   FEEDBACK MESSAGES
+======================================== */
+
+.sports-panel .error {
+  margin: 16px 0 0;
+  padding: 12px 15px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.sports-panel .success-message {
+  margin: 16px 0 0;
+  padding: 12px 15px;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+  background: #f0fdf4;
+  color: #15803d;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.6;
+}
+
+/* ========================================
+   EMPTY AND LOADING STATES
+======================================== */
+
+.sports-panel > p {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.sports-panel > div > p {
+  color: #64748b;
+  font-size: 14px;
+}
+
+/* ========================================
+   TABLET
+======================================== */
+
+@media (max-width: 768px) {
+  .sports-page {
+    padding: 26px 16px 36px;
+  }
+
+  .sports-panel {
+    padding: 24px;
+  }
+
+  .sports-panel h2 {
+    font-size: 19px;
+  }
+
+  .sports-panel form {
+    gap: 10px;
+  }
+
+  .sports-panel input {
+    min-width: 100%;
+  }
+}
+
+/* ========================================
+   MOBILE
+======================================== */
+
+@media (max-width: 600px) {
+  .sports-page {
+    padding: 20px 12px 30px;
+  }
+
+  .sports-header {
+    margin-bottom: 22px;
+  }
+
+  .sports-header h1 {
+    font-size: 28px;
+  }
+
+  .sports-panel {
+    padding: 19px;
+    border-radius: 14px;
+  }
+
+  .sports-panel h2 {
+    margin-bottom: 19px;
+    font-size: 18px;
+  }
+
+  .sports-panel form {
+    flex-direction: column;
+  }
+
+  .sports-panel input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .sports-panel form button {
+    width: 100%;
+  }
+
+  .sport-item {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .sport-item .actions {
+    width: 100%;
+  }
+
+  .sport-item .actions button {
+    flex: 1;
+  }
+}
+
+/* ========================================
+   SMALL MOBILE
+======================================== */
+
+@media (max-width: 360px) {
+  .sports-panel {
+    padding: 15px;
+  }
+
+  .sport-item .actions {
+    flex-direction: column;
+  }
+
+  .sport-item .actions button {
+    width: 100%;
+  }
+}
+
+/* ========================================
+   REDUCED MOTION
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .sports-panel,
+  .sports-panel button,
+  .sports-panel input,
+  .sport-item {
+    transition: none;
+  }
+
+  .sports-panel button:hover:not(:disabled),
+  .sport-item:hover {
+    transform: none;
+  }
+}

@@ -1,6 +1,8 @@
+
 import { getToken } from './authService'
 
 const API_URL = 'http://localhost:8080/api'
+const HISTORY_KEY = 'isport_created_events_history'
 
 function getAuthHeaders() {
   const token = getToken()
@@ -8,6 +10,39 @@ function getAuthHeaders() {
   return token
     ? { Authorization: `Bearer ${token}` }
     : {}
+}
+
+function readLocalHistory() {
+  try {
+    const stored = localStorage.getItem(HISTORY_KEY)
+    return stored ? JSON.parse(stored) : []
+  } catch {
+    return []
+  }
+}
+
+function saveLocalHistory(events) {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(events))
+  } catch (error) {
+    console.error('Impossible de sauvegarder l’historique local.', error)
+  }
+}
+
+function saveEventToHistory(event) {
+  if (!event || event.id == null) return
+
+  const history = readLocalHistory()
+  const updated = history.filter(
+    (item) => String(item.id) !== String(event.id)
+  )
+
+  updated.push(event)
+  saveLocalHistory(updated)
+}
+
+export function getLocalCreatedEvents() {
+  return readLocalHistory()
 }
 
 export async function getSports() {
@@ -32,10 +67,16 @@ export async function createEvent(event) {
 
   if (!response.ok) {
     const errorBody = await response.json().catch(() => null)
-    throw new Error(errorBody?.message || `Impossible de créer l'événement (code ${response.status})`)
+    throw new Error(
+      errorBody?.message ||
+      `Impossible de créer l'événement (code ${response.status})`
+    )
   }
 
-  return response.json()
+  const createdEvent = await response.json()
+  saveEventToHistory(createdEvent)
+
+  return createdEvent
 }
 
 export async function getUpcomingEvents() {
@@ -50,15 +91,14 @@ export async function getUpcomingEvents() {
   }
 
   if (!response.ok) {
-    throw new Error(`Impossible de charger les événements (code ${response.status})`)
+    throw new Error(
+      `Impossible de charger les événements (code ${response.status})`
+    )
   }
 
   return response.json()
 }
 
-/**
- * US-07: Détails d'un événement
- */
 export async function getEventById(id) {
   let response
 
@@ -75,15 +115,14 @@ export async function getEventById(id) {
   }
 
   if (!response.ok) {
-    throw new Error(`Impossible de charger l'événement (code ${response.status})`)
+    throw new Error(
+      `Impossible de charger l'événement (code ${response.status})`
+    )
   }
 
   return response.json()
 }
 
-/**
- * US-09: Modifier un événement
- */
 export async function updateEvent(id, eventData) {
   const response = await fetch(`${API_URL}/events/${id}`, {
     method: 'PUT',
@@ -96,46 +135,56 @@ export async function updateEvent(id, eventData) {
 
   if (!response.ok) {
     const errorBody = await response.json().catch(() => null)
-    throw new Error(errorBody?.message || `Impossible de modifier l'événement (code ${response.status})`)
+    throw new Error(
+      errorBody?.message ||
+      `Impossible de modifier l'événement (code ${response.status})`
+    )
   }
 
-  return response.json()
+  const updatedEvent = await response.json()
+  saveEventToHistory(updatedEvent)
+
+  return updatedEvent
 }
 
-/**
- * US-10: Annuler un événement
- */
 export async function cancelEvent(id) {
   const response = await fetch(`${API_URL}/events/${id}/cancel`, {
     method: 'PATCH',
-    headers: {
-      ...getAuthHeaders(),
-    },
+    headers: getAuthHeaders(),
   })
 
   if (!response.ok) {
     const errorBody = await response.json().catch(() => null)
-    throw new Error(errorBody?.message || `Impossible d'annuler l'événement (code ${response.status})`)
+    throw new Error(
+      errorBody?.message ||
+      `Impossible d'annuler l'événement (code ${response.status})`
+    )
   }
 
-  return response.json()
+  const cancelledEvent = await response.json()
+  saveEventToHistory(cancelledEvent)
+
+  return cancelledEvent
 }
 
-/**
- * US-10: Supprimer un événement
- */
 export async function deleteEvent(id) {
   const response = await fetch(`${API_URL}/events/${id}`, {
     method: 'DELETE',
-    headers: {
-      ...getAuthHeaders(),
-    },
+    headers: getAuthHeaders(),
   })
 
   if (!response.ok && response.status !== 204) {
     const errorBody = await response.json().catch(() => null)
-    throw new Error(errorBody?.message || `Impossible de supprimer l'événement (code ${response.status})`)
+    throw new Error(
+      errorBody?.message ||
+      `Impossible de supprimer l'événement (code ${response.status})`
+    )
   }
+
+  const history = readLocalHistory().filter(
+    (event) => String(event.id) !== String(id)
+  )
+  saveLocalHistory(history)
 
   return true
 }

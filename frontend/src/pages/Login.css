@@ -1,5 +1,7 @@
+
 /* ==========================================================================
-   iSport Login & Auth Styling (Matching screenshot design)
+   iSport Login & Auth Styling
+   Responsive, accessible and polished
    ========================================================================== */
 
 .auth-page {
@@ -11,12 +13,11 @@
   font-family: 'Hanken Grotesk', Inter, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-/* --------------------------------------------------------------------------
-   Top Navbar
-   -------------------------------------------------------------------------- */
+/* Top Navbar */
 .auth-navbar {
   background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid #e7ecf3;
   position: sticky;
   top: 0;
@@ -37,17 +38,20 @@
   display: flex;
   align-items: center;
   gap: 32px;
+  min-width: 0;
 }
 
 .auth-navbar-logo {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .auth-navbar-logo img {
   height: 38px;
   width: auto;
   display: block;
+  object-fit: contain;
 }
 
 .auth-navbar-links {
@@ -63,7 +67,7 @@
   text-decoration: none;
   background: none;
   border: none;
-  padding: 0;
+  padding: 6px 0;
   cursor: pointer;
   transition: color 0.15s ease;
 }
@@ -80,7 +84,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px;
+  padding: 7px;
   border-radius: 50%;
   transition: all 0.15s ease;
 }
@@ -93,7 +97,8 @@
 .auth-navbar-right {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+  flex-shrink: 0;
 }
 
 .auth-nav-login-btn {
@@ -103,7 +108,7 @@
   font-size: 14.5px;
   font-weight: 600;
   cursor: pointer;
-  padding: 8px 12px;
+  padding: 9px 12px;
   border-radius: 8px;
   transition: all 0.15s ease;
 }
@@ -118,12 +123,13 @@
   color: #ffffff;
   border: none;
   border-radius: 8px;
-  padding: 9px 18px;
+  padding: 10px 18px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
   transition: background-color 0.15s ease, transform 0.1s ease;
 }
@@ -136,9 +142,7 @@
   transform: scale(0.98);
 }
 
-/* --------------------------------------------------------------------------
-   Main Content Area
-   -------------------------------------------------------------------------- */
+/* Main Content */
 .auth-main {
   flex: 1;
   display: flex;
@@ -147,43 +151,45 @@
   padding: 42px 16px 60px;
 }
 
-/* --------------------------------------------------------------------------
-   Hero / Branding
-   -------------------------------------------------------------------------- */
+/* Hero / Branding */
 .auth-hero {
   text-align: center;
   margin-bottom: 28px;
   max-width: 620px;
+  width: 100%;
 }
 
 .auth-hero-logo {
   height: 60px;
+  max-width: 100%;
   width: auto;
   margin-bottom: 12px;
   display: inline-block;
+  object-fit: contain;
 }
 
 .auth-hero-text {
   color: #5d6b82;
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.6;
   margin: 0;
   font-weight: 400;
 }
 
-/* --------------------------------------------------------------------------
-   Auth Card
-   -------------------------------------------------------------------------- */
+/* Auth Card */
 .auth-card {
   width: min(470px, 100%);
   background: #ffffff;
   border-radius: 22px;
   border: 1px solid #edf1f7;
-  box-shadow: 0 12px 36px -8px rgba(15, 34, 64, 0.08), 0 2px 8px -2px rgba(15, 34, 64, 0.04);
+  box-shadow:
+    0 12px 36px -8px rgba(15, 34, 64, 0.08),
+    0 2px 8px -2px rgba(15, 34, 64, 0.04);
   padding: 26px 32px 28px;
+  box-sizing: border-box;
 }
 
-/* Segmented Control Tabs (Connexion / S'inscrire) */
+/* Tabs */
 .auth-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -197,7 +203,7 @@
 .auth-tab {
   background: transparent;
   border: none;
-  padding: 9px 12px;
+  padding: 10px 12px;
   font-size: 14px;
   font-weight: 600;
   color: #64748b;
@@ -234,6 +240,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 22px;
 }
 
@@ -260,27 +267,28 @@
 }
 
 /* Feedback Messages */
+.auth-alert-notice,
+.auth-alert-error {
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
 .auth-alert-notice {
   background: #eff6ff;
   border: 1px solid #bfdbfe;
   color: #1e40af;
-  padding: 10px 14px;
-  border-radius: 10px;
-  font-size: 13.5px;
-  margin-bottom: 16px;
 }
 
 .auth-alert-error {
   background: #fef2f2;
   border: 1px solid #fecaca;
   color: #b91c1c;
-  padding: 10px 14px;
-  border-radius: 10px;
-  font-size: 13.5px;
-  margin-bottom: 16px;
 }
 
-/* Form Groups & Inputs */
+/* Form */
 .auth-form {
   display: flex;
   flex-direction: column;
@@ -298,6 +306,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   margin-bottom: 7px;
 }
 
@@ -341,7 +350,7 @@
 
 .auth-input {
   width: 100%;
-  height: 44px;
+  height: 46px;
   background: #f4f7fc;
   border: 1px solid #dbe2ec;
   border-radius: 10px;
@@ -366,7 +375,7 @@
 }
 
 .auth-input-with-toggle {
-  padding-right: 42px;
+  padding-right: 44px;
 }
 
 .auth-toggle-password {
@@ -379,8 +388,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px;
-  border-radius: 4px;
+  padding: 6px;
+  border-radius: 5px;
   transition: color 0.15s ease;
 }
 
@@ -388,7 +397,7 @@
   color: #475569;
 }
 
-/* Remember Me Checkbox */
+/* Remember Me */
 .auth-remember-row {
   display: flex;
   align-items: center;
@@ -401,11 +410,9 @@
   accent-color: #006680;
   width: 16px;
   height: 16px;
-  border-radius: 4px;
   cursor: pointer;
   margin: 0;
   flex: none;
-  min-width: auto;
 }
 
 .auth-remember-label {
@@ -415,10 +422,10 @@
   cursor: pointer;
 }
 
-/* Primary Submit Button */
+/* Submit Button */
 .auth-submit-btn {
   width: 100%;
-  height: 46px;
+  min-height: 46px;
   background: #006680;
   color: #ffffff;
   border: none;
@@ -434,11 +441,11 @@
   box-shadow: 0 2px 6px rgba(0, 102, 128, 0.2);
 }
 
-.auth-submit-btn:hover {
+.auth-submit-btn:hover:not(:disabled) {
   background: #005266;
 }
 
-.auth-submit-btn:active {
+.auth-submit-btn:active:not(:disabled) {
   transform: scale(0.99);
 }
 
@@ -453,6 +460,7 @@
   font-size: 13px;
   color: #64748b;
   margin-top: 20px;
+  line-height: 1.6;
 }
 
 .auth-switch-btn {
@@ -472,9 +480,7 @@
   text-decoration: underline;
 }
 
-/* --------------------------------------------------------------------------
-   Live Match Activity Widget inside card
-   -------------------------------------------------------------------------- */
+/* Live Match Widget */
 .auth-live-widget {
   margin-top: 24px;
   background: #f0f7fe;
@@ -501,6 +507,7 @@
 .auth-live-text {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .auth-live-title {
@@ -512,13 +519,12 @@
 
 .auth-live-desc {
   font-size: 12px;
+  line-height: 1.5;
   color: #64748b;
   margin: 2px 0 0;
 }
 
-/* --------------------------------------------------------------------------
-   Feature Cards Below
-   -------------------------------------------------------------------------- */
+/* Feature Cards */
 .auth-features-section {
   width: min(1040px, 100%);
   margin-top: 36px;
@@ -526,7 +532,7 @@
 
 .auth-features-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
 }
 
@@ -539,6 +545,7 @@
   display: flex;
   align-items: flex-start;
   gap: 15px;
+  min-width: 0;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -575,30 +582,36 @@
 .auth-feature-body {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .auth-feature-title {
   font-size: 15.5px;
   font-weight: 700;
   color: #0f172a;
-  margin: 0 0 5px 0;
+  margin: 0 0 5px;
   font-family: 'Outfit', sans-serif;
 }
 
 .auth-feature-desc {
   font-size: 12.5px;
-  line-height: 1.45;
+  line-height: 1.55;
   color: #64748b;
   margin: 0;
 }
 
-/* --------------------------------------------------------------------------
-   Responsive Breakpoints
-   -------------------------------------------------------------------------- */
+/* Accessibility: keyboard focus */
+.auth-page button:focus-visible,
+.auth-page a:focus-visible {
+  outline: 3px solid rgba(0, 163, 204, 0.55);
+  outline-offset: 3px;
+}
+
+/* Tablet */
 @media (max-width: 900px) {
   .auth-features-grid {
     grid-template-columns: 1fr;
-    max-width: 480px;
+    max-width: 520px;
     margin: 0 auto;
   }
 
@@ -607,16 +620,101 @@
   }
 }
 
+/* Mobile */
 @media (max-width: 540px) {
+  .auth-main {
+    padding: 28px 14px 40px;
+  }
+
   .auth-card {
     padding: 22px 20px 24px;
+    border-radius: 18px;
   }
 
   .auth-navbar-inner {
+    width: 92%;
     padding: 10px 0;
+    gap: 8px;
   }
 
+  .auth-navbar-logo img {
+    height: 32px;
+  }
+
+  .auth-navbar-right {
+    gap: 5px;
+  }
+
+  .auth-nav-login-btn {
+    padding: 8px;
+    font-size: 13px;
+  }
+
+  .auth-nav-register-btn {
+    padding: 9px 11px;
+    font-size: 12px;
+  }
+
+  .auth-hero {
+    margin-bottom: 22px;
+  }
+
+  .auth-hero-logo {
+    height: 48px;
+  }
+
+  .auth-hero-text,
   .auth-hero-desc {
     font-size: 13.5px;
+  }
+
+  .auth-card-title {
+    font-size: 23px;
+  }
+
+  .auth-features-section {
+    margin-top: 26px;
+  }
+
+  .auth-feature-card {
+    padding: 18px 16px;
+  }
+}
+
+/* Small Mobile */
+@media (max-width: 360px) {
+  .auth-navbar-logo img {
+    height: 28px;
+  }
+
+  .auth-nav-login-btn {
+    font-size: 12px;
+    padding: 7px 5px;
+  }
+
+  .auth-nav-register-btn {
+    font-size: 11px;
+    padding: 8px;
+  }
+
+  .auth-card {
+    padding: 20px 15px;
+  }
+
+  .auth-tab {
+    font-size: 12px;
+    padding: 9px 6px;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .auth-page *,
+  .auth-page *::before,
+  .auth-page *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
