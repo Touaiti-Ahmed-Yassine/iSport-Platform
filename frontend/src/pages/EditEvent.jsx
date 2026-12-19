@@ -161,7 +161,7 @@ function EditEvent() {
         titre: form.titre.trim(),
         sportId: Number(form.sportId),
         date: form.date,
-        heure: form.heure,
+        heure: form.heure.length === 5 ? `${form.heure}:00` : form.heure,
         dureeMinutes: Number(form.dureeMinutes),
         lieu: form.lieu.trim(),
         maxParticipants: Number(form.maxParticipants),
