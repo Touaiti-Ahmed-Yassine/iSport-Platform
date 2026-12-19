@@ -16,6 +16,7 @@ import EventDetails from './pages/EventDetails'
 import EditEvent from './pages/EditEvent'
 import SearchMatches from './pages/SearchMatches'
 import Sports from './pages/Sports'
+import Notifications from './pages/Notifications'
 
 import { logout, getCurrentUser } from './services/authService'
 
@@ -129,6 +130,10 @@ function App() {
             <Route
               path="/sports"
               element={<Sports />}
+            />
+            <Route
+              path="/notifications"
+              element={<Notifications />}
             />
             <Route
               path="*"
