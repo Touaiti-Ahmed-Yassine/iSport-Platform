@@ -1,53 +1,64 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '');
 
-// ⚠️ À ADAPTER : réutilisez le getter de token de votre src/services/authService.js existant
 function getAuthToken() {
-  return localStorage.getItem("token");
+  return localStorage.getItem('token');
+}
+
+async function parseErrorMessage(response, fallbackMessage) {
+  try {
+    const data = await response.json();
+    if (data?.message) return data.message;
+    if (data?.error) return data.error;
+  } catch {
+    // Garde le message par défaut si la réponse n'est pas du JSON
+  }
+  return fallbackMessage;
 }
 
 export async function sendEventMessage(eventId, content) {
   const token = getAuthToken();
-  if (!token) {
-    const err = new Error("Vous devez être connecté pour envoyer un message.");
-    err.status = 401;
-    throw err;
-  }
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
 
-  let response;
-  try {
-    response = await fetch(`${API_BASE_URL}/api/events/${eventId}/messages`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ content: content.trim() }),
-    });
-  } catch {
-    throw new Error("Impossible de joindre le serveur. Vérifiez votre connexion.");
-  }
-
-  let payload = null;
-  try {
-    payload = await response.json();
-  } catch {
-    payload = null;
-  }
+  const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/messages`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ content }),
+  });
 
   if (!response.ok) {
-    const fallbackByStatus = {
-      400: "Le message est invalide.",
-      401: "Votre session a expiré. Veuillez vous reconnecter.",
-      403: "Vous n'êtes pas autorisé à envoyer un message dans cet événement.",
-      404: "Cet événement est introuvable.",
-    };
-    const error = new Error(
-      payload?.message || fallbackByStatus[response.status] || "Erreur lors de l'envoi du message."
+    const errorMessage = await parseErrorMessage(
+      response,
+      "Impossible d'envoyer le message."
     );
+    const error = new Error(errorMessage);
     error.status = response.status;
-    error.fieldErrors = payload?.fieldErrors || null;
     throw error;
   }
 
-  return payload;
+  return response.json();
+}
+
+export async function getEventMessages(eventId) {
+  const token = getAuthToken();
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+  const response = await fetch(`${API_BASE_URL}/api/events/${eventId}/messages`, {
+    method: 'GET',
+    headers,
+  });
+
+  if (!response.ok) {
+    const errorMessage = await parseErrorMessage(
+      response,
+      'Impossible de charger les messages.'
+    );
+    const error = new Error(errorMessage);
+    error.status = response.status;
+    throw error;
+  }
+
+  return response.json();
 }

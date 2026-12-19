@@ -17,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -154,5 +155,91 @@ class MessageServiceTest {
             .satisfies(ex -> assertThat(((MessageException) ex).getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED));
 
         verifyNoInteractions(eventRepository, messageRepository);
+    }
+
+    @Test
+    void shouldReturnMessagesOrdered_whenCreatorIsAuthorized() {
+        User sender = mock(User.class);
+        when(sender.getId()).thenReturn(1L);
+        when(sender.getLogin()).thenReturn("amine");
+
+        Event event = mock(Event.class);
+        when(event.getId()).thenReturn(10L);
+        when(event.getCreator()).thenReturn(sender);
+
+        Message first = new Message("Premier message", event, sender);
+        Message second = new Message("Deuxième message", event, sender);
+
+        when(userRepository.findByEmail("amine@isport.tn")).thenReturn(Optional.of(sender));
+        when(eventRepository.findById(10L)).thenReturn(Optional.of(event));
+        when(messageRepository.findByEventIdOrderByCreatedAtAsc(10L)).thenReturn(List.of(first, second));
+
+        List<MessageResponse> responses = messageService.getMessages(10L, "amine@isport.tn");
+
+        assertThat(responses).hasSize(2);
+        assertThat(responses.get(0).content()).isEqualTo("Premier message");
+        assertThat(responses.get(1).content()).isEqualTo("Deuxième message");
+        assertThat(responses.get(0).senderName()).isEqualTo("amine");
+        assertThat(responses.get(0).eventId()).isEqualTo(10L);
+        assertThat(responses.get(0).senderId()).isEqualTo(1L);
+    }
+
+    @Test
+    void shouldReturnEmptyList_whenEventHasNoMessages() {
+        User sender = mock(User.class);
+        when(sender.getId()).thenReturn(1L);
+
+        Event event = mock(Event.class);
+        when(event.getCreator()).thenReturn(sender);
+
+        when(userRepository.findByEmail("amine@isport.tn")).thenReturn(Optional.of(sender));
+        when(eventRepository.findById(10L)).thenReturn(Optional.of(event));
+        when(messageRepository.findByEventIdOrderByCreatedAtAsc(10L)).thenReturn(List.of());
+
+        List<MessageResponse> responses = messageService.getMessages(10L, "amine@isport.tn");
+
+        assertThat(responses).isEmpty();
+    }
+
+    @Test
+    void shouldThrowUnauthorized_whenUserIdentifierIsBlankOnGetMessages() {
+        assertThatThrownBy(() -> messageService.getMessages(10L, "   "))
+            .isInstanceOf(MessageException.class)
+            .satisfies(ex -> assertThat(((MessageException) ex).getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED));
+
+        verifyNoInteractions(messageRepository, eventRepository, userRepository);
+    }
+
+    @Test
+    void shouldThrowNotFound_whenEventDoesNotExistOnGetMessages() {
+        User sender = mock(User.class);
+        when(userRepository.findByEmail("amine@isport.tn")).thenReturn(Optional.of(sender));
+        when(eventRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> messageService.getMessages(999L, "amine@isport.tn"))
+            .isInstanceOf(MessageException.class)
+            .satisfies(ex -> assertThat(((MessageException) ex).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+
+        verifyNoInteractions(messageRepository);
+    }
+
+    @Test
+    void shouldThrowForbidden_whenUserIsNotAuthorizedOnGetMessages() {
+        User sender = mock(User.class);
+        User creator = mock(User.class);
+        when(sender.getId()).thenReturn(2L);
+        when(creator.getId()).thenReturn(1L);
+
+        Event event = mock(Event.class);
+        when(event.getCreator()).thenReturn(creator);
+
+        when(userRepository.findByEmail("intrus@isport.tn")).thenReturn(Optional.of(sender));
+        when(eventRepository.findById(10L)).thenReturn(Optional.of(event));
+
+        assertThatThrownBy(() -> messageService.getMessages(10L, "intrus@isport.tn"))
+            .isInstanceOf(MessageException.class)
+            .satisfies(ex -> assertThat(((MessageException) ex).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+
+        verifyNoInteractions(messageRepository);
     }
 }

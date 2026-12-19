@@ -13,6 +13,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 public class MessageService {
 
@@ -52,7 +54,6 @@ public class MessageService {
             );
         }
 
-        // À vérifier avec CustomUserDetailsService (findByEmail vs findByLogin)
         User sender = userRepository.findByEmail(userIdentifier)
             .orElseThrow(() -> new MessageException(HttpStatus.UNAUTHORIZED, "Utilisateur introuvable"));
 
@@ -71,12 +72,37 @@ public class MessageService {
         return MessageResponse.fromEntity(saved);
     }
 
+    @Transactional(readOnly = true)
+    public List<MessageResponse> getMessages(Long eventId, String userIdentifier) {
+        if (userIdentifier == null || userIdentifier.isBlank()) {
+            throw new MessageException(HttpStatus.UNAUTHORIZED, "Authentification requise");
+        }
+
+        User user = userRepository.findByEmail(userIdentifier)
+            .orElseThrow(() -> new MessageException(HttpStatus.UNAUTHORIZED, "Utilisateur introuvable"));
+
+        Event event = eventRepository.findById(eventId)
+            .orElseThrow(() -> new MessageException(HttpStatus.NOT_FOUND, "Événement introuvable"));
+
+        if (!isAuthorizedToChat(event, user)) {
+            throw new MessageException(
+                HttpStatus.FORBIDDEN,
+                "Vous devez être créateur ou participant de cet événement pour consulter les messages"
+            );
+        }
+
+        return messageRepository.findByEventIdOrderByCreatedAtAsc(eventId)
+            .stream()
+            .map(MessageResponse::fromEntity)
+            .toList();
+    }
+
     private boolean isAuthorizedToChat(Event event, User user) {
         boolean isCreator = event.getCreator() != null
             && user.getId() != null
             && user.getId().equals(event.getCreator().getId());
 
-        // TODO: ajouter les participants inscrits dès que la relation de participation existe
+        // TODO: brancher la vérification des participants inscrits dès que la relation de participation existe
         return isCreator;
     }
 }
