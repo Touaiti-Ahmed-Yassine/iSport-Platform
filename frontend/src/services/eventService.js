@@ -32,7 +32,8 @@ export async function createEvent(event) {
 
   if (!response.ok) {
     const errorBody = await response.json().catch(() => null)
-    throw new Error(errorBody?.message || `Impossible de créer l'événement (code ${response.status})`)
+    const errorMsg = errorBody?.message || errorBody?.error || `Impossible de créer l'événement (code ${response.status})`
+    throw new Error(errorMsg)
   }
 
   return response.json()

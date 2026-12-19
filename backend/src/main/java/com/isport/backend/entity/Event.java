@@ -23,9 +23,11 @@ public class Event {
     @JoinColumn(name = "sport_id")
     private Sport sport;
 
+    @com.fasterxml.jackson.annotation.JsonFormat(pattern = "yyyy-MM-dd")
     @Column(name = "event_date", nullable = false)
     private LocalDate date;
 
+    @com.fasterxml.jackson.annotation.JsonFormat(pattern = "HH:mm[:ss]")
     @Column(name = "event_time", nullable = false)
     private LocalTime heure;
 
@@ -45,21 +47,35 @@ public class Event {
     private int maxParticipants;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "status", length = 30)
     private EventStatus status = EventStatus.OUVERT;
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "creator_id")
     private User creator;
 
+    @Column(name = "created_at", updatable = false)
+    private java.time.LocalDateTime createdAt = java.time.LocalDateTime.now();
+
+    @Column(name = "updated_at")
+    private java.time.LocalDateTime updatedAt;
+
     public Event() {
     }
 
     @PrePersist
     public void onPrePersist() {
+        if (this.createdAt == null) {
+            this.createdAt = java.time.LocalDateTime.now();
+        }
         if (this.status == null) {
             this.status = EventStatus.OUVERT;
         }
+    }
+
+    @PreUpdate
+    public void onPreUpdate() {
+        this.updatedAt = java.time.LocalDateTime.now();
     }
 
     public Long getId() {
@@ -164,5 +180,21 @@ public class Event {
 
     public void setCreator(User creator) {
         this.creator = creator;
+    }
+
+    public java.time.LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(java.time.LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public java.time.LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(java.time.LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 }

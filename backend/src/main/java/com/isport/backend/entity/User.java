@@ -17,6 +17,7 @@ public class User {
     private String email;
 
     // BCrypt hash only, never the raw password
+    @com.fasterxml.jackson.annotation.JsonIgnore
     @Column(nullable = false)
     private String password;
 
