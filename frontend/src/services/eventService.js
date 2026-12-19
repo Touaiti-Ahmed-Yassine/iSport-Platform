@@ -140,3 +140,38 @@ export async function deleteEvent(id) {
 
   return true
 }
+
+/**
+ * US-14 à US-18 : recherche paginée d'événements.
+ * GET /api/events/search?sportId=&dateFrom=&dateTo=&lieu=&page=&size=
+ * Les filtres vides ne sont pas envoyés.
+ * Réponse : { content, page, size, totalElements, totalPages, first, last }
+ */
+export async function searchEvents({ sportId, dateFrom, dateTo, lieu, page = 0, size = 10 } = {}) {
+  const params = new URLSearchParams()
+
+  if (sportId) params.set('sportId', sportId)
+  if (dateFrom) params.set('dateFrom', dateFrom)
+  if (dateTo) params.set('dateTo', dateTo)
+  if (lieu && lieu.trim()) params.set('lieu', lieu.trim())
+  params.set('page', page)
+  params.set('size', size)
+
+  let response
+
+  try {
+    response = await fetch(`${API_URL}/events/search?${params.toString()}`, {
+      headers: getAuthHeaders(),
+    })
+  } catch {
+    throw new Error('Impossible de contacter le serveur')
+  }
+
+  if (!response.ok) {
+    const errorBody = await response.json().catch(() => null)
+    throw new Error(errorBody?.message || `Impossible de lancer la recherche (code ${response.status})`)
+  }
+
+  return response.json()
+}
+
