@@ -1,0 +1,158 @@
+package com.isport.backend.service;
+
+import com.isport.backend.dto.message.MessageResponse;
+import com.isport.backend.dto.message.SendMessageRequest;
+import com.isport.backend.entity.Event;
+import com.isport.backend.entity.Message;
+import com.isport.backend.entity.User;
+import com.isport.backend.exception.MessageException;
+import com.isport.backend.repository.EventRepository;
+import com.isport.backend.repository.MessageRepository;
+import com.isport.backend.repository.UserRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class MessageServiceTest {
+
+    @Mock
+    private MessageRepository messageRepository;
+
+    @Mock
+    private EventRepository eventRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @InjectMocks
+    private MessageService messageService;
+
+    @Test
+    void shouldSendMessage_whenCreatorIsAuthorized() {
+        User sender = mock(User.class);
+        when(sender.getId()).thenReturn(1L);
+        when(sender.getLogin()).thenReturn("amine");
+
+        Event event = mock(Event.class);
+        when(event.getId()).thenReturn(10L);
+        when(event.getCreator()).thenReturn(sender);
+
+        when(userRepository.findByEmail("amine@isport.tn")).thenReturn(Optional.of(sender));
+        when(eventRepository.findById(10L)).thenReturn(Optional.of(event));
+        when(messageRepository.save(any(Message.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        MessageResponse response = messageService.sendMessage(
+            10L,
+            "amine@isport.tn",
+            new SendMessageRequest("  Salut l'équipe !  ")
+        );
+
+        ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
+        verify(messageRepository).save(captor.capture());
+
+        assertThat(captor.getValue().getContent()).isEqualTo("Salut l'équipe !");
+        assertThat(captor.getValue().getEvent()).isSameAs(event);
+        assertThat(captor.getValue().getSender()).isSameAs(sender);
+        assertThat(response.eventId()).isEqualTo(10L);
+        assertThat(response.senderId()).isEqualTo(1L);
+        assertThat(response.senderName()).isEqualTo("amine");
+        assertThat(response.content()).isEqualTo("Salut l'équipe !");
+        assertThat(response.createdAt()).isNotNull();
+    }
+
+    @Test
+    void shouldThrowBadRequest_whenContentIsBlank() {
+        assertThatThrownBy(() -> messageService.sendMessage(
+            10L,
+            "amine@isport.tn",
+            new SendMessageRequest("   ")
+        ))
+            .isInstanceOf(MessageException.class)
+            .satisfies(ex -> assertThat(((MessageException) ex).getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
+
+        verifyNoInteractions(messageRepository, eventRepository, userRepository);
+    }
+
+    @Test
+    void shouldThrowBadRequest_whenContentExceedsMaxLength() {
+        String tooLong = "a".repeat(1001);
+
+        assertThatThrownBy(() -> messageService.sendMessage(
+            10L,
+            "amine@isport.tn",
+            new SendMessageRequest(tooLong)
+        ))
+            .isInstanceOf(MessageException.class)
+            .satisfies(ex -> assertThat(((MessageException) ex).getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
+
+        verifyNoInteractions(messageRepository, eventRepository, userRepository);
+    }
+
+    @Test
+    void shouldThrowNotFound_whenEventDoesNotExist() {
+        User sender = mock(User.class);
+        when(userRepository.findByEmail("amine@isport.tn")).thenReturn(Optional.of(sender));
+        when(eventRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> messageService.sendMessage(
+            999L,
+            "amine@isport.tn",
+            new SendMessageRequest("Bonjour")
+        ))
+            .isInstanceOf(MessageException.class)
+            .satisfies(ex -> assertThat(((MessageException) ex).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+
+        verify(messageRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowForbidden_whenUserIsNotAuthorized() {
+        User sender = mock(User.class);
+        User creator = mock(User.class);
+        when(sender.getId()).thenReturn(2L);
+        when(creator.getId()).thenReturn(1L);
+
+        Event event = mock(Event.class);
+        when(event.getCreator()).thenReturn(creator);
+
+        when(userRepository.findByEmail("intrus@isport.tn")).thenReturn(Optional.of(sender));
+        when(eventRepository.findById(10L)).thenReturn(Optional.of(event));
+
+        assertThatThrownBy(() -> messageService.sendMessage(
+            10L,
+            "intrus@isport.tn",
+            new SendMessageRequest("Message non autorisé")
+        ))
+            .isInstanceOf(MessageException.class)
+            .satisfies(ex -> assertThat(((MessageException) ex).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+
+        verify(messageRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowUnauthorized_whenUserDoesNotExist() {
+        when(userRepository.findByEmail("ghost@isport.tn")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> messageService.sendMessage(
+            10L,
+            "ghost@isport.tn",
+            new SendMessageRequest("Test")
+        ))
+            .isInstanceOf(MessageException.class)
+            .satisfies(ex -> assertThat(((MessageException) ex).getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED));
+
+        verifyNoInteractions(eventRepository, messageRepository);
+    }
+}
