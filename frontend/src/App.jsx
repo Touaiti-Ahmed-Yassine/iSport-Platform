@@ -9,6 +9,7 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
+import Profile from './pages/Profile'
 
 import Dashboard from './pages/Dashboard'
 import CreateEvent from './pages/CreateEvent'
@@ -109,6 +110,10 @@ function App() {
             <Route
               path="/tableau-de-bord"
               element={<Dashboard />}
+            />
+            <Route 
+            path="/profil"
+            element={<Profile user={user} />} 
             />
             <Route
               path="/creer-match"

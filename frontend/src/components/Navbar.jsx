@@ -7,6 +7,7 @@ const LINKS = [
   { to: '/creer-match', label: 'Créer un match' },
   { to: '/rechercher', label: 'Rechercher des matchs' },
   { to: '/sports', label: 'Sports' },
+  { to: '/profil', label: 'Mon profil' },
 ]
 
 function Navbar() {
