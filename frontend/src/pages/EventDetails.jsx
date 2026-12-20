@@ -4,6 +4,8 @@ import { getEventById, cancelEvent, deleteEvent, joinEvent, leaveEvent } from '.
 import { getCurrentUser } from '../services/authService'
 import EventMap from '../components/map/EventMap'
 import EventActionModal from '../components/events/EventActionModal'
+import EventMessageList from '../components/events/EventMessageList'
+import EventMessageForm from '../components/events/EventMessageForm'
 import './EventDetails.css'
 
 const SPORT_ICONS = [
@@ -58,6 +60,9 @@ function EventDetails() {
   // Participation (US-11 / US-12)
   const [joinLoading, setJoinLoading] = useState(false)
   const [joinError, setJoinError] = useState('')
+
+  // Discussion (US-19 / US-20 / US-21)
+  const [refreshMessagesKey, setRefreshMessagesKey] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -388,6 +393,24 @@ function EventDetails() {
           longitude={event.longitude}
           titre={event.titre}
         />
+
+        {/* US-19 / US-20 / US-21: Discussion de l'événement */}
+        <div className="details-description-box" style={{ marginTop: '1.5rem' }}>
+          <h3 className="details-section-heading">Discussion</h3>
+          {isCreator || isParticipant ? (
+            <>
+              <EventMessageList eventId={event.id} refreshKey={refreshMessagesKey} />
+              <div style={{ marginTop: '1rem' }}>
+                <EventMessageForm
+                  eventId={event.id}
+                  onMessageSent={() => setRefreshMessagesKey((prev) => prev + 1)}
+                />
+              </div>
+            </>
+          ) : (
+            <p>Rejoignez cet événement pour consulter et envoyer des messages.</p>
+          )}
+        </div>
       </div>
 
       {/* Confirmation Modal (US-10) */}
