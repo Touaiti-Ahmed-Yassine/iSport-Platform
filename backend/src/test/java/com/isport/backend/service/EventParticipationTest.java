@@ -4,6 +4,8 @@ import com.isport.backend.entity.Event;
 import com.isport.backend.entity.EventStatus;
 import com.isport.backend.entity.User;
 import com.isport.backend.repository.EventRepository;
+import com.isport.backend.repository.MessageRepository;
+import com.isport.backend.repository.NotificationRepository;
 import com.isport.backend.repository.SportRepository;
 import com.isport.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,13 +33,17 @@ class EventParticipationTest {
     private SportRepository sportRepository;
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private MessageRepository messageRepository;
+    @Mock
+    private NotificationRepository notificationRepository;
 
     private EventService service;
     private Event event;
 
     @BeforeEach
     void setUp() {
-        service = new EventService(eventRepository, sportRepository, userRepository);
+        service = new EventService(eventRepository, sportRepository, userRepository, messageRepository, notificationRepository);
 
         event = new Event();
         event.setTitre("Match test");

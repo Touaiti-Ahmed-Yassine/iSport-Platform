@@ -6,6 +6,8 @@ import com.isport.backend.entity.EventStatus;
 import com.isport.backend.entity.Sport;
 import com.isport.backend.entity.User;
 import com.isport.backend.repository.EventRepository;
+import com.isport.backend.repository.MessageRepository;
+import com.isport.backend.repository.NotificationRepository;
 import com.isport.backend.repository.SportRepository;
 import com.isport.backend.repository.UserRepository;
 import org.springframework.http.HttpStatus;
@@ -26,13 +28,19 @@ public class EventService {
     private final EventRepository eventRepository;
     private final SportRepository sportRepository;
     private final UserRepository userRepository;
+    private final MessageRepository messageRepository;
+    private final NotificationRepository notificationRepository;
 
     public EventService(EventRepository eventRepository,
                         SportRepository sportRepository,
-                        UserRepository userRepository) {
+                        UserRepository userRepository,
+                        MessageRepository messageRepository,
+                        NotificationRepository notificationRepository) {
         this.eventRepository = eventRepository;
         this.sportRepository = sportRepository;
         this.userRepository = userRepository;
+        this.messageRepository = messageRepository;
+        this.notificationRepository = notificationRepository;
     }
 
     public Event createEvent(Event event) {
@@ -281,6 +289,9 @@ public class EventService {
     public void deleteEvent(Long id, String currentUsername) {
         Event event = getEventById(id);
         verifyCreator(event, currentUsername);
+        if (messageRepository.existsByEventId(id) || notificationRepository.existsByEventId(id)) {
+            throw conflict("Impossible de supprimer cet événement car il contient des messages ou des notifications. Utilisez l'annulation.");
+        }
         eventRepository.delete(event);
     }
 

@@ -6,6 +6,8 @@ import com.isport.backend.entity.EventStatus;
 import com.isport.backend.entity.Sport;
 import com.isport.backend.entity.User;
 import com.isport.backend.repository.EventRepository;
+import com.isport.backend.repository.MessageRepository;
+import com.isport.backend.repository.NotificationRepository;
 import com.isport.backend.repository.SportRepository;
 import com.isport.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,6 +38,12 @@ class EventServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private MessageRepository messageRepository;
+
+    @Mock
+    private NotificationRepository notificationRepository;
 
     @InjectMocks
     private EventService eventService;
@@ -256,5 +264,30 @@ class EventServiceTest {
 
         assertEquals(1, result.size());
         assertEquals("Match du Samedi", result.get(0).getTitre());
+    }
+
+    @Test
+    void deleteEvent_WhenMessagesExist_ShouldThrow409() {
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(sampleEvent));
+        when(messageRepository.existsByEventId(1L)).thenReturn(true);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> eventService.deleteEvent(1L, "aymen@isport.tn"));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        verify(eventRepository, never()).delete(any());
+    }
+
+    @Test
+    void deleteEvent_WhenNotificationsExist_ShouldThrow409() {
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(sampleEvent));
+        when(messageRepository.existsByEventId(1L)).thenReturn(false);
+        when(notificationRepository.existsByEventId(1L)).thenReturn(true);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> eventService.deleteEvent(1L, "aymen@isport.tn"));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        verify(eventRepository, never()).delete(any());
     }
 }

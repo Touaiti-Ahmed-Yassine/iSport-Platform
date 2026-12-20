@@ -17,6 +17,7 @@ import EditEvent from './pages/EditEvent'
 import SearchMatches from './pages/SearchMatches'
 import Sports from './pages/Sports'
 import Profile from './pages/Profile'
+import Notifications from './pages/Notifications'
 
 import {
   logout,
@@ -163,6 +164,10 @@ function App() {
                   onChangePassword={handleChangePassword}
                 />
               }
+            />
+            <Route
+              path="/notifications"
+              element={<Notifications />}
             />
             <Route
               path="*"

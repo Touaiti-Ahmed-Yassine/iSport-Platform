@@ -5,12 +5,14 @@ import com.isport.backend.dto.message.SendMessageRequest;
 import com.isport.backend.entity.Event;
 import com.isport.backend.entity.Message;
 import com.isport.backend.entity.User;
+import com.isport.backend.event.NewMessageNotificationEvent;
 import com.isport.backend.exception.MessageException;
 import com.isport.backend.repository.EventRepository;
 import com.isport.backend.repository.MessageRepository;
 import com.isport.backend.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
@@ -30,17 +32,20 @@ public class MessageService {
     private final EventRepository eventRepository;
     private final UserRepository userRepository;
     private final SimpMessagingTemplate messagingTemplate;
+    private final ApplicationEventPublisher eventPublisher;
 
     public MessageService(
         MessageRepository messageRepository,
         EventRepository eventRepository,
         UserRepository userRepository,
-        SimpMessagingTemplate messagingTemplate
+        SimpMessagingTemplate messagingTemplate,
+        ApplicationEventPublisher eventPublisher
     ) {
         this.messageRepository = messageRepository;
         this.eventRepository = eventRepository;
         this.userRepository = userRepository;
         this.messagingTemplate = messagingTemplate;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -80,6 +85,7 @@ public class MessageService {
         Message saved = messageRepository.save(message);
         MessageResponse response = MessageResponse.fromEntity(saved);
 
+        eventPublisher.publishEvent(new NewMessageNotificationEvent(eventId, sender, cleanedContent));
         broadcastAfterCommit(eventId, response);
 
         return response;

@@ -5,6 +5,7 @@ import com.isport.backend.dto.message.SendMessageRequest;
 import com.isport.backend.entity.Event;
 import com.isport.backend.entity.Message;
 import com.isport.backend.entity.User;
+import com.isport.backend.event.NewMessageNotificationEvent;
 import com.isport.backend.exception.MessageException;
 import com.isport.backend.repository.EventRepository;
 import com.isport.backend.repository.MessageRepository;
@@ -15,6 +16,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 
@@ -41,6 +43,9 @@ class MessageServiceTest {
     @Mock
     private SimpMessagingTemplate messagingTemplate;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     @InjectMocks
     private MessageService messageService;
 
@@ -66,6 +71,7 @@ class MessageServiceTest {
 
         ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
         verify(messageRepository).save(captor.capture());
+        verify(eventPublisher).publishEvent(any(NewMessageNotificationEvent.class));
         verify(messagingTemplate).convertAndSend("/topic/events/10/messages", response);
 
         assertThat(captor.getValue().getContent()).isEqualTo("Salut l'équipe !");
@@ -250,5 +256,61 @@ class MessageServiceTest {
             .satisfies(ex -> assertThat(((MessageException) ex).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
 
         verifyNoInteractions(messageRepository, messagingTemplate);
+    }
+
+    @Test
+    void shouldSendMessageAndPublishNotificationEvent_whenParticipantIsAuthorized() {
+        User creator = mock(User.class);
+        User participant = mock(User.class);
+        when(creator.getId()).thenReturn(1L);
+        when(participant.getId()).thenReturn(2L);
+        when(participant.getLogin()).thenReturn("maram");
+
+        Event event = mock(Event.class);
+        when(event.getId()).thenReturn(10L);
+        when(event.getCreator()).thenReturn(creator);
+        when(event.hasParticipant(participant)).thenReturn(true);
+
+        when(userRepository.findByEmail("maram@isport.tn")).thenReturn(Optional.of(participant));
+        when(eventRepository.findById(10L)).thenReturn(Optional.of(event));
+        when(messageRepository.save(any(Message.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        MessageResponse response = messageService.sendMessage(
+            10L,
+            "maram@isport.tn",
+            new SendMessageRequest("Présente !")
+        );
+
+        assertThat(response.senderName()).isEqualTo("maram");
+        ArgumentCaptor<NewMessageNotificationEvent> eventCaptor =
+            ArgumentCaptor.forClass(NewMessageNotificationEvent.class);
+        verify(eventPublisher).publishEvent(eventCaptor.capture());
+        assertThat(eventCaptor.getValue().eventId()).isEqualTo(10L);
+        assertThat(eventCaptor.getValue().sender()).isSameAs(participant);
+        assertThat(eventCaptor.getValue().content()).isEqualTo("Présente !");
+    }
+
+    @Test
+    void shouldReturnMessages_whenParticipantIsAuthorized() {
+        User creator = mock(User.class);
+        User participant = mock(User.class);
+        when(creator.getId()).thenReturn(1L);
+        when(participant.getId()).thenReturn(2L);
+        when(participant.getLogin()).thenReturn("maram");
+
+        Event event = mock(Event.class);
+        when(event.getId()).thenReturn(10L);
+        when(event.getCreator()).thenReturn(creator);
+        when(event.hasParticipant(participant)).thenReturn(true);
+
+        Message message = new Message("On commence à 18h", event, participant);
+        when(userRepository.findByEmail("maram@isport.tn")).thenReturn(Optional.of(participant));
+        when(eventRepository.findById(10L)).thenReturn(Optional.of(event));
+        when(messageRepository.findByEventIdOrderByCreatedAtAsc(10L)).thenReturn(List.of(message));
+
+        List<MessageResponse> responses = messageService.getMessages(10L, "maram@isport.tn");
+
+        assertThat(responses).hasSize(1);
+        assertThat(responses.get(0).senderName()).isEqualTo("maram");
     }
 }
