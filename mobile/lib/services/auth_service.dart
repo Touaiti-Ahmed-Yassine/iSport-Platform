@@ -52,7 +52,6 @@ class AuthService {
       try {
         final user = UserModel.fromJson(data);
         await _tokenStorage.saveLogin(user.login);
-        ApiService.setInMemorySession(token, user.login);
         return user;
       } on Object {
         throw const ApiException('Réponse serveur invalide après inscription.');
@@ -90,7 +89,8 @@ class AuthService {
         ApiService.setInMemorySession(auth.token, auth.login);
         return auth;
       } on Object {
-        throw const ApiException('Réponse serveur invalide lors de la connexion.');
+        throw const ApiException(
+            'Réponse serveur invalide lors de la connexion.');
       }
     }
 
@@ -142,7 +142,8 @@ class AuthService {
         ApiService.setInMemorySession(token, user.login);
         return user;
       } on Object {
-        throw const ApiException('Impossible de lire les informations du profil.');
+        throw const ApiException(
+            'Impossible de lire les informations du profil.');
       }
     }
 
