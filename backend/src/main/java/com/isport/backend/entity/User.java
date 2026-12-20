@@ -1,6 +1,6 @@
 package com.isport.backend.entity;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 @Entity
@@ -17,8 +17,8 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
-    // BCrypt hash only, never the raw password
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    // BCrypt hash only, never serialized or deserialized
+    @JsonIgnore
     @Column(nullable = false)
     private String password;
 

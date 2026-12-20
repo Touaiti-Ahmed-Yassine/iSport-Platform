@@ -168,4 +168,80 @@ class EventServiceTest {
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
         verify(eventRepository, never()).delete(any());
     }
+
+    // --- Security: Fail-closed ownership & creator mass-assignment ---
+
+    @Test
+    void updateEvent_WhenCreatorIsNull_ShouldThrow403() {
+        sampleEvent.setCreator(null);
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(sampleEvent));
+
+        EventUpdateRequest request = new EventUpdateRequest();
+        request.setTitre("Orphan edit attempt");
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> eventService.updateEvent(1L, request, "aymen@isport.tn"));
+
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+        verify(eventRepository, never()).save(any());
+    }
+
+    @Test
+    void cancelEvent_WhenCreatorIsNull_ShouldThrow403() {
+        sampleEvent.setCreator(null);
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(sampleEvent));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> eventService.cancelEvent(1L, "aymen@isport.tn"));
+
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+        verify(eventRepository, never()).save(any());
+    }
+
+    @Test
+    void deleteEvent_WhenCreatorIsNull_ShouldThrow403() {
+        sampleEvent.setCreator(null);
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(sampleEvent));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> eventService.deleteEvent(1L, "aymen@isport.tn"));
+
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+        verify(eventRepository, never()).delete(any());
+    }
+
+    @Test
+    void createEvent_ShouldIgnoreClientSuppliedCreatorAndId() {
+        org.springframework.test.util.ReflectionTestUtils.setField(football, "id", 5L);
+        Event payload = new Event();
+        payload.setId(999L);
+        payload.setTitre("Match securise");
+        payload.setLieu("Terrain A");
+        payload.setDate(LocalDate.now().plusDays(3));
+        payload.setHeure(LocalTime.of(19, 0));
+        payload.setMaxParticipants(8);
+        payload.setSport(football);
+        payload.setCreator(otherUser); // Attempted spoofing
+
+        when(userRepository.findByEmail("aymen@isport.tn")).thenReturn(Optional.of(creator));
+        when(sportRepository.findById(5L)).thenReturn(Optional.of(football));
+        when(eventRepository.save(any(Event.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Event saved = eventService.createEvent(payload, "aymen@isport.tn");
+
+        assertNull(saved.getId());
+        assertSame(creator, saved.getCreator());
+    }
+
+    @Test
+    void createEvent_WhenUnauthenticated_ShouldThrow401() {
+        Event payload = new Event();
+        payload.setTitre("Match anonyme");
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> eventService.createEvent(payload, null));
+
+        assertEquals(HttpStatus.UNAUTHORIZED, ex.getStatusCode());
+        verify(eventRepository, never()).save(any());
+    }
 }

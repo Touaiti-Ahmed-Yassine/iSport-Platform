@@ -94,13 +94,17 @@ function EventDetails() {
     }
   }, [id])
 
-  // Vérifier si l'utilisateur actuel est le créateur
-  const isCreator =
+  // Vérifier que l'utilisateur actuel est bien le créateur (fail closed)
+  const isCreator = Boolean(
     currentUser &&
-    event &&
-    (!event.creator ||
-      event.creator.email === currentUser.email ||
-      event.creator.login === currentUser.login)
+      event?.creator &&
+      ((event.creator.email &&
+        currentUser.email &&
+        event.creator.email.toLowerCase() === currentUser.email.toLowerCase()) ||
+        (event.creator.login &&
+          currentUser.login &&
+          event.creator.login.toLowerCase() === currentUser.login.toLowerCase()))
+  )
 
   const isParticipant =
     currentUser &&

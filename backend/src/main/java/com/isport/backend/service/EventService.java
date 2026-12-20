@@ -40,6 +40,7 @@ public class EventService {
     }
 
     public Event createEvent(Event event, String currentUsername) {
+        User creator = requireUser(currentUsername);
         if (event.getTitre() == null || event.getTitre().isBlank()) {
             throw badRequest("Le titre est obligatoire");
         }
@@ -64,16 +65,13 @@ public class EventService {
 
         Sport sport = sportRepository.findById(event.getSport().getId())
                 .orElseThrow(() -> badRequest("Sport introuvable"));
+        event.setId(null);
         event.setSport(sport);
+        // Never trust a creator supplied by the client payload.
+        event.setCreator(creator);
 
         if (event.getStatus() == null) {
             event.setStatus(EventStatus.OUVERT);
-        }
-
-        if (event.getCreator() == null && currentUsername != null && !currentUsername.isBlank()) {
-            userRepository.findByEmail(currentUsername)
-                    .or(() -> userRepository.findByLogin(currentUsername))
-                    .ifPresent(event::setCreator);
         }
 
         return eventRepository.save(event);
@@ -96,7 +94,7 @@ public class EventService {
 
     public Event updateEvent(Long id, EventUpdateRequest request, String currentUsername) {
         Event event = getEventById(id);
-        verifyCreatorOrAdmin(event, currentUsername);
+        verifyCreator(event, currentUsername);
 
         if (request.getTitre() != null) {
             if (request.getTitre().isBlank()) {
@@ -268,7 +266,7 @@ public class EventService {
 
     public Event cancelEvent(Long id, String currentUsername) {
         Event event = getEventById(id);
-        verifyCreatorOrAdmin(event, currentUsername);
+        verifyCreator(event, currentUsername);
         event.setStatus(EventStatus.ANNULE);
         return eventRepository.save(event);
     }
@@ -282,7 +280,7 @@ public class EventService {
 
     public void deleteEvent(Long id, String currentUsername) {
         Event event = getEventById(id);
-        verifyCreatorOrAdmin(event, currentUsername);
+        verifyCreator(event, currentUsername);
         eventRepository.delete(event);
     }
 
@@ -290,14 +288,13 @@ public class EventService {
         return eventRepository.findUpcoming(LocalDate.now(), LocalTime.now());
     }
 
-    private void verifyCreatorOrAdmin(Event event, String currentUsername) {
-        if (event.getCreator() == null) {
-            // Si l'événement n'avait pas de créateur explicite dans la DB, on autorise la modification
-            return;
-        }
-
+    private void verifyCreator(Event event, String currentUsername) {
         if (currentUsername == null || currentUsername.isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Utilisateur non authentifié");
+        }
+
+        if (event.getCreator() == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Seul le créateur peut modifier ou supprimer cet événement");
         }
 
         String creatorEmail = event.getCreator().getEmail();
