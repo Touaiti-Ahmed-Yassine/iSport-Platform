@@ -58,6 +58,28 @@ export async function getUpcomingEvents() {
 }
 
 /**
+ * US-26: Historique des événements créés par l'utilisateur connecté
+ */
+export async function getMyEvents() {
+  let response
+
+  try {
+    response = await fetch(`${API_URL}/events/my-events`, {
+      headers: getAuthHeaders(),
+    })
+  } catch {
+    throw new Error('Impossible de contacter le serveur')
+  }
+
+  if (!response.ok) {
+    const errorBody = await response.json().catch(() => null)
+    throw new Error(errorBody?.message || `Impossible de charger votre historique (code ${response.status})`)
+  }
+
+  return response.json()
+}
+
+/**
  * US-07: Détails d'un événement
  */
 export async function getEventById(id) {

@@ -28,4 +28,6 @@ public interface EventRepository extends JpaRepository<Event, Long> {
             """)
     List<Event> findUpcoming(@Param("today") LocalDate today,
                              @Param("now") LocalTime now);
+
+    List<Event> findByCreator_IdOrderByDateDescHeureDesc(Long creatorId);
 }

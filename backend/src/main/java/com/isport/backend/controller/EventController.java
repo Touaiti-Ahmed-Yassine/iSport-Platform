@@ -33,6 +33,11 @@ public class EventController {
         return eventService.getUpcomingEvents();
     }
 
+    @GetMapping("/my-events")
+    public List<Event> getMyEvents() {
+        return eventService.getMyEvents();
+    }
+
     /**
      * US-07: Consulter les détails d'un événement
      */

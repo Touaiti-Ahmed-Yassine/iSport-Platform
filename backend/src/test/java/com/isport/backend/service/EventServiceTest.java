@@ -244,4 +244,17 @@ class EventServiceTest {
         assertEquals(HttpStatus.UNAUTHORIZED, ex.getStatusCode());
         verify(eventRepository, never()).save(any());
     }
+
+    @Test
+    void getMyEvents_ShouldReturnEventsForAuthenticatedCreator() {
+        org.springframework.test.util.ReflectionTestUtils.setField(creator, "id", 7L);
+        when(userRepository.findByEmail("aymen@isport.tn")).thenReturn(Optional.of(creator));
+        when(eventRepository.findByCreator_IdOrderByDateDescHeureDesc(7L))
+                .thenReturn(java.util.List.of(sampleEvent));
+
+        java.util.List<Event> result = eventService.getMyEvents("aymen@isport.tn");
+
+        assertEquals(1, result.size());
+        assertEquals("Match du Samedi", result.get(0).getTitre());
+    }
 }

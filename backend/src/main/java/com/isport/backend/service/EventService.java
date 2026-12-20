@@ -288,6 +288,15 @@ public class EventService {
         return eventRepository.findUpcoming(LocalDate.now(), LocalTime.now());
     }
 
+    public List<Event> getMyEvents() {
+        return getMyEvents(getCurrentUsername());
+    }
+
+    public List<Event> getMyEvents(String currentUsername) {
+        User currentUser = requireUser(currentUsername);
+        return eventRepository.findByCreator_IdOrderByDateDescHeureDesc(currentUser.getId());
+    }
+
     private void verifyCreator(Event event, String currentUsername) {
         if (currentUsername == null || currentUsername.isBlank()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Utilisateur non authentifié");

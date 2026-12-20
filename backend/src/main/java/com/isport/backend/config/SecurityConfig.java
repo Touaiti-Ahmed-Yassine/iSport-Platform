@@ -74,10 +74,10 @@ public class SecurityConfig {
                 })
             )
             .authorizeHttpRequests(auth -> auth
-    .requestMatchers("/api/auth/me").authenticated()
-    .requestMatchers("/", "/error", "/api/sports/**", "/api/auth/**").permitAll()
-    .anyRequest().authenticated()
-)
+                .requestMatchers("/api/auth/me", "/api/auth/change-password").authenticated()
+                .requestMatchers("/", "/error", "/api/sports/**", "/api/auth/register", "/api/auth/login").permitAll()
+                .anyRequest().authenticated()
+            )
             .addFilterBefore(
                 jwtAuthenticationFilter,
                 UsernamePasswordAuthenticationFilter.class
