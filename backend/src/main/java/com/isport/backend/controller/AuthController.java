@@ -1,12 +1,15 @@
+
 package com.isport.backend.controller;
 
 import com.isport.backend.dto.AuthResponse;
 import com.isport.backend.dto.ChangePasswordRequest;
 import com.isport.backend.dto.LoginRequest;
 import com.isport.backend.dto.RegisterRequest;
+import com.isport.backend.dto.StatisticsResponse;
 import com.isport.backend.dto.UpdateProfileRequest;
 import com.isport.backend.dto.UserResponse;
 import com.isport.backend.service.AuthService;
+import com.isport.backend.service.StatisticsService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -17,9 +20,14 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final StatisticsService statisticsService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(
+            AuthService authService,
+            StatisticsService statisticsService
+    ) {
         this.authService = authService;
+        this.statisticsService = statisticsService;
     }
 
     @PostMapping("/register")
@@ -36,6 +44,11 @@ public class AuthController {
     @GetMapping("/me")
     public UserResponse getCurrentUser(Authentication authentication) {
         return authService.getCurrentUser(authentication.getName());
+    }
+
+    @GetMapping("/me/stats")
+    public StatisticsResponse getMyStats(Authentication authentication) {
+        return statisticsService.getMyStats(authentication.getName());
     }
 
     @PutMapping("/me")

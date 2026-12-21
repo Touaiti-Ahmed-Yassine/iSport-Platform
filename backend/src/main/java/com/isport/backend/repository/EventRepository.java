@@ -1,3 +1,4 @@
+
 package com.isport.backend.repository;
 
 import com.isport.backend.entity.Event;
@@ -30,4 +31,46 @@ public interface EventRepository extends JpaRepository<Event, Long> {
                              @Param("now") LocalTime now);
 
     List<Event> findByCreator_IdOrderByDateDescHeureDesc(Long creatorId);
+
+    @Query("""
+            select count(e)
+            from Event e
+            where e.creator.id = :userId
+            """)
+    long countCreatedByUser(@Param("userId") Long userId);
+
+    @Query("""
+            select count(distinct e.id)
+            from Event e
+            join e.participants p
+            where p.id = :userId
+            """)
+    long countJoinedByUser(@Param("userId") Long userId);
+
+    @Query("""
+            select count(distinct e.id)
+            from Event e
+            join e.participants p
+            where p.id = :userId
+              and (e.date > :today
+                   or (e.date = :today and e.heure >= :now))
+              and e.status in (
+                  com.isport.backend.entity.EventStatus.OUVERT,
+                  com.isport.backend.entity.EventStatus.COMPLET
+              )
+            """)
+    long countUpcomingJoinedByUser(
+            @Param("userId") Long userId,
+            @Param("today") LocalDate today,
+            @Param("now") LocalTime now
+    );
+
+    @Query("""
+            select count(distinct e.id)
+            from Event e
+            join e.participants p
+            where p.id = :userId
+              and e.status = com.isport.backend.entity.EventStatus.TERMINE
+            """)
+    long countCompletedJoinedByUser(@Param("userId") Long userId);
 }

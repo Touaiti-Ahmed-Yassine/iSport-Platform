@@ -93,12 +93,18 @@ export async function getCurrentUser() {
 
 export async function updateProfile(payload) {
   const data = await authenticatedRequest('/me', 'PUT', payload)
+
   if (data.token) {
     localStorage.setItem('token', data.token)
   }
+
   return data
 }
 
 export async function changePassword(payload) {
   await authenticatedRequest('/change-password', 'PUT', payload)
+}
+
+export async function getMyStats() {
+  return authenticatedRequest('/me/stats', 'GET')
 }

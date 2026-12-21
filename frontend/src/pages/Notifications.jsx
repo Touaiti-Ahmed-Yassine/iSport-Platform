@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -9,8 +10,10 @@ import './Notifications.css'
 
 function formatDateTime(isoString) {
   if (!isoString) return ''
+
   const date = new Date(isoString)
   if (Number.isNaN(date.getTime())) return ''
+
   return date.toLocaleString('fr-FR', {
     day: 'numeric',
     month: 'short',
@@ -35,19 +38,79 @@ function typeLabel(type) {
   }
 }
 
+function NotificationHeadline({ notif }) {
+  const eventLink = (
+    <Link to={`/events/${notif.eventId}`} className="notif-event-link">
+      {notif.eventTitle || `Événement #${notif.eventId}`}
+    </Link>
+  )
+
+  switch (notif.type) {
+    case 'NEW_MESSAGE':
+      return (
+        <p className="notif-headline">
+          {notif.senderLogin ? (
+            <>
+              <strong>{notif.senderLogin}</strong> a publié un message dans{' '}
+            </>
+          ) : (
+            <>Nouveau message dans </>
+          )}
+          {eventLink}
+        </p>
+      )
+
+    case 'EVENT_UPDATED':
+      return (
+        <p className="notif-headline">
+          <strong>{notif.senderLogin || 'Le créateur'}</strong> a modifié les
+          informations de {eventLink}.
+        </p>
+      )
+
+    case 'EVENT_CANCELLED':
+      return (
+        <p className="notif-headline">
+          <strong>{notif.senderLogin || 'Le créateur'}</strong> a annulé{' '}
+          {eventLink}.
+        </p>
+      )
+
+    case 'EVENT_JOINED':
+      return (
+        <p className="notif-headline">
+          {notif.senderLogin ? (
+            <>
+              <strong>{notif.senderLogin}</strong> a rejoint{' '}
+            </>
+          ) : (
+            <>Un nouveau participant a rejoint </>
+          )}
+          {eventLink}.
+        </p>
+      )
+
+    default:
+      return (
+        <p className="notif-headline">
+          Nouvelle activité dans {eventLink}.
+        </p>
+      )
+  }
+}
+
 function Notifications() {
   const [notifications, setNotifications] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState(null)
   const [markingAll, setMarkingAll] = useState(false)
-
   const [reloadKey, setReloadKey] = useState(0)
 
   const loadNotifications = useCallback(() => {
     setLoading(true)
     setError('')
-    setReloadKey((k) => k + 1)
+    setReloadKey((key) => key + 1)
   }, [])
 
   useEffect(() => {
@@ -56,6 +119,7 @@ function Notifications() {
     async function fetchNotifications() {
       try {
         const data = await getNotifications()
+
         if (active) {
           setNotifications(Array.isArray(data) ? data : [])
         }
@@ -82,8 +146,10 @@ function Notifications() {
   async function handleMarkRead(id) {
     setBusyId(id)
     setError('')
+
     try {
       const updated = await markNotificationAsRead(id)
+
       setNotifications((current) =>
         current.map((item) => (item.id === id ? updated : item))
       )
@@ -97,8 +163,10 @@ function Notifications() {
   async function handleMarkAllRead() {
     setMarkingAll(true)
     setError('')
+
     try {
       await markAllNotificationsAsRead()
+
       setNotifications((current) =>
         current.map((item) => ({ ...item, read: true }))
       )
@@ -130,6 +198,7 @@ function Notifications() {
           >
             Actualiser
           </button>
+
           <button
             type="button"
             className="notif-btn notif-btn-primary"
@@ -144,7 +213,11 @@ function Notifications() {
       {error && (
         <div className="notif-state notif-error" role="alert">
           <p>{error}</p>
-          <button type="button" className="notif-btn notif-btn-ghost" onClick={loadNotifications}>
+          <button
+            type="button"
+            className="notif-btn notif-btn-ghost"
+            onClick={loadNotifications}
+          >
             Réessayer
           </button>
         </div>
@@ -170,36 +243,41 @@ function Notifications() {
           {notifications.map((notif) => (
             <li
               key={notif.id}
-              className={notif.read ? 'notif-card notif-read' : 'notif-card notif-unread'}
+              className={
+                notif.read
+                  ? 'notif-card notif-read'
+                  : 'notif-card notif-unread'
+              }
             >
               <div className="notif-card-top">
                 <div className="notif-badges">
-                  <span className="notif-type-badge">{typeLabel(notif.type)}</span>
-                  {!notif.read && <span className="notif-dot-badge">Non lue</span>}
+                  <span className="notif-type-badge">
+                    {typeLabel(notif.type)}
+                  </span>
+
+                  {!notif.read && (
+                    <span className="notif-dot-badge">Non lue</span>
+                  )}
                 </div>
-                <time className="notif-date">{formatDateTime(notif.createdAt)}</time>
+
+                <time className="notif-date">
+                  {formatDateTime(notif.createdAt)}
+                </time>
               </div>
 
               <div className="notif-card-body">
-                <p className="notif-headline">
-                  {notif.senderLogin ? (
-                    <>
-                      <strong>{notif.senderLogin}</strong> a publié un message dans{' '}
-                    </>
-                  ) : (
-                    <>Nouvelle activité dans </>
-                  )}
-                  <Link to={`/events/${notif.eventId}`} className="notif-event-link">
-                    {notif.eventTitle || `Événement #${notif.eventId}`}
-                  </Link>
-                </p>
+                <NotificationHeadline notif={notif} />
                 <p className="notif-preview">{notif.messagePreview}</p>
               </div>
 
               <div className="notif-card-actions">
-                <Link to={`/events/${notif.eventId}`} className="notif-link-btn">
+                <Link
+                  to={`/events/${notif.eventId}`}
+                  className="notif-link-btn"
+                >
                   Voir l'événement →
                 </Link>
+
                 {!notif.read && (
                   <button
                     type="button"
@@ -207,7 +285,9 @@ function Notifications() {
                     onClick={() => handleMarkRead(notif.id)}
                     disabled={busyId === notif.id}
                   >
-                    {busyId === notif.id ? 'En cours...' : 'Marquer comme lue'}
+                    {busyId === notif.id
+                      ? 'En cours...'
+                      : 'Marquer comme lue'}
                   </button>
                 )}
               </div>

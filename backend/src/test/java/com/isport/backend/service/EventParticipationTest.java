@@ -1,3 +1,4 @@
+
 package com.isport.backend.service;
 
 import com.isport.backend.entity.Event;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -37,13 +39,22 @@ class EventParticipationTest {
     private MessageRepository messageRepository;
     @Mock
     private NotificationRepository notificationRepository;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     private EventService service;
     private Event event;
 
     @BeforeEach
     void setUp() {
-        service = new EventService(eventRepository, sportRepository, userRepository, messageRepository, notificationRepository);
+        service = new EventService(
+                eventRepository,
+                sportRepository,
+                userRepository,
+                messageRepository,
+                notificationRepository,
+                eventPublisher
+        );
 
         event = new Event();
         event.setTitre("Match test");

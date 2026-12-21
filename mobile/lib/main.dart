@@ -72,10 +72,12 @@ class _AuthGateState extends State<AuthGate> {
     try {
       final user = await widget.authService.getCurrentUser();
       if (!mounted) return;
+
       if (user != null) {
         await _pushCoordinator.initialize();
         await _pushCoordinator.retryPendingRegistration();
       }
+
       setState(() {
         _currentUser = user;
         _startupNotice = null;
@@ -98,17 +100,29 @@ class _AuthGateState extends State<AuthGate> {
   Future<void> _handleLoginSuccess(UserModel user) async {
     await _pushCoordinator.initialize();
     await _pushCoordinator.retryPendingRegistration();
+
     if (!mounted) return;
+
     setState(() {
       _currentUser = user;
       _startupNotice = null;
     });
   }
 
+  void _handleProfileUpdated(UserModel user) {
+    if (!mounted) return;
+
+    setState(() {
+      _currentUser = user;
+    });
+  }
+
   Future<void> _handleLogout() async {
     await _pushCoordinator.unregisterOnLogout();
     await widget.authService.logout();
+
     if (!mounted) return;
+
     setState(() {
       _currentUser = null;
       _startupNotice = null;
@@ -124,7 +138,12 @@ class _AuthGateState extends State<AuthGate> {
     }
 
     if (_currentUser != null) {
-      return EventsListScreen(onLogout: _handleLogout);
+      return EventsListScreen(
+        user: _currentUser!,
+        authService: widget.authService,
+        onLogout: _handleLogout,
+        onProfileUpdated: _handleProfileUpdated,
+      );
     }
 
     return LoginScreen(

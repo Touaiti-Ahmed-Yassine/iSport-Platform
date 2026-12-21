@@ -1,3 +1,4 @@
+
 package com.isport.backend.service;
 
 import com.isport.backend.dto.notification.NotificationResponse;
@@ -6,6 +7,7 @@ import com.isport.backend.entity.Event;
 import com.isport.backend.entity.Notification;
 import com.isport.backend.entity.NotificationType;
 import com.isport.backend.entity.User;
+import com.isport.backend.event.EventUpdateNotificationEvent;
 import com.isport.backend.event.NewMessageNotificationEvent;
 import com.isport.backend.repository.EventRepository;
 import com.isport.backend.repository.NotificationRepository;
@@ -15,7 +17,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
@@ -25,13 +30,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Business logic for event message notifications (US-22) and unread counter/read status (US-24).
- *
- * ASSUMPTION - confirm with Amine (US-19/20/21) and US-23 owner:
- * - Recipients for a new event message are the event creator and all registered participants,
- *   deduplicated and excluding the sender.
- * - Message preview is truncated to 120 characters.
- * - Delivery uses the existing REST API style (no WebSocket/SSE dependency exists in the repo).
+ * Business logic for event message notifications (US-22),
+ * unread counter/read status (US-24), and event updates (US-23).
  */
 @Service
 public class NotificationService {
@@ -51,7 +51,7 @@ public class NotificationService {
     }
 
     /**
-     * Hook for Amine's messaging service via Spring ApplicationEventPublisher.
+     * US-22: Handle notifications triggered by a new event message.
      */
     @EventListener
     @Transactional
@@ -59,32 +59,169 @@ public class NotificationService {
         if (domainEvent == null) {
             return;
         }
-        notifyNewMessage(domainEvent.eventId(), domainEvent.sender(), domainEvent.content());
+
+        notifyNewMessage(
+                domainEvent.eventId(),
+                domainEvent.sender(),
+                domainEvent.content()
+        );
     }
 
     /**
-     * US-22: Create persistent notifications for concerned users of an event when a message is published.
-     * Excludes the sender from receiving their own message notification.
+     * US-23: Handle event update/cancellation notifications only after
+     * the event modification transaction has successfully committed.
+     *
+     * Notifications are persisted in a separate transaction.
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onEventUpdated(EventUpdateNotificationEvent domainEvent) {
+        if (domainEvent == null || domainEvent.eventId() == null) {
+            return;
+        }
+
+        NotificationType type = domainEvent.type();
+
+        if (type != NotificationType.EVENT_UPDATED
+                && type != NotificationType.EVENT_CANCELLED) {
+            return;
+        }
+
+        notifyEventParticipants(
+                domainEvent.eventId(),
+                type,
+                domainEvent.messagePreview()
+        );
+    }
+
+    /**
+     * US-23: Create persistent notifications for registered participants
+     * when their event is updated or cancelled.
+     *
+     * The event creator is excluded because they perform the modification.
      */
     @Transactional
-    public List<Notification> notifyNewMessage(Long eventId, User sender, String messageContent) {
+    public List<Notification> notifyEventParticipants(
+            Long eventId,
+            NotificationType type,
+            String messagePreview
+    ) {
         if (eventId == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "L'identifiant de l'événement est obligatoire.");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "L'identifiant de l'événement est obligatoire."
+            );
         }
-        if (sender == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "L'expéditeur du message est obligatoire.");
-        }
-        if (messageContent == null || messageContent.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le contenu du message est obligatoire.");
+
+        if (type != NotificationType.EVENT_UPDATED
+                && type != NotificationType.EVENT_CANCELLED) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Type de notification invalide."
+            );
         }
 
         Event event = eventRepository.findById(eventId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Événement introuvable."));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Événement introuvable."
+                ));
+
+        if (event.getParticipants() == null || event.getParticipants().isEmpty()) {
+            return List.of();
+        }
 
         Map<String, User> recipientsByKey = new LinkedHashMap<>();
+
+        User creator = event.getCreator();
+
+        for (User participant : event.getParticipants()) {
+            if (participant == null) {
+                continue;
+            }
+
+            // Never notify the event creator about their own modification.
+            if (creator != null && isSameUser(participant, creator)) {
+                continue;
+            }
+
+            recipientsByKey.putIfAbsent(userKey(participant), participant);
+        }
+
+        if (recipientsByKey.isEmpty()) {
+            return List.of();
+        }
+
+        String preview = buildPreview(
+                messagePreview != null && !messagePreview.isBlank()
+                        ? messagePreview
+                        : type == NotificationType.EVENT_CANCELLED
+                                ? "L'événement a été annulé."
+                                : "L'événement a été modifié."
+        );
+
+        LocalDateTime now = LocalDateTime.now();
+        List<Notification> toSave = new ArrayList<>();
+
+        for (User recipient : recipientsByKey.values()) {
+            Notification notification = new Notification();
+            notification.setRecipient(recipient);
+            notification.setSender(creator);
+            notification.setEvent(event);
+            notification.setType(type);
+            notification.setMessagePreview(preview);
+            notification.setRead(false);
+            notification.setCreatedAt(now);
+
+            toSave.add(notification);
+        }
+
+        return notificationRepository.saveAll(toSave);
+    }
+
+    /**
+     * US-22: Create persistent notifications for concerned users
+     * when a message is published.
+     */
+    @Transactional
+    public List<Notification> notifyNewMessage(
+            Long eventId,
+            User sender,
+            String messageContent
+    ) {
+        if (eventId == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "L'identifiant de l'événement est obligatoire."
+            );
+        }
+
+        if (sender == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "L'expéditeur du message est obligatoire."
+            );
+        }
+
+        if (messageContent == null || messageContent.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Le contenu du message est obligatoire."
+            );
+        }
+
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Événement introuvable."
+                ));
+
+        Map<String, User> recipientsByKey = new LinkedHashMap<>();
+
         if (event.getCreator() != null) {
             recipientsByKey.put(userKey(event.getCreator()), event.getCreator());
         }
+
         if (event.getParticipants() != null) {
             for (User participant : event.getParticipants()) {
                 if (participant != null) {
@@ -93,9 +230,8 @@ public class NotificationService {
             }
         }
 
-        // Exclude sender
-        String senderKey = userKey(sender);
-        recipientsByKey.remove(senderKey);
+        // Exclude sender from their own message notification.
+        recipientsByKey.remove(userKey(sender));
 
         if (recipientsByKey.isEmpty()) {
             return List.of();
@@ -105,6 +241,7 @@ public class NotificationService {
         LocalDateTime now = LocalDateTime.now();
 
         List<Notification> toSave = new ArrayList<>();
+
         for (User recipient : recipientsByKey.values()) {
             Notification notification = new Notification();
             notification.setRecipient(recipient);
@@ -114,6 +251,7 @@ public class NotificationService {
             notification.setMessagePreview(preview);
             notification.setRead(false);
             notification.setCreatedAt(now);
+
             toSave.add(notification);
         }
 
@@ -121,7 +259,7 @@ public class NotificationService {
     }
 
     /**
-     * US-22: List all notifications belonging to the currently authenticated user (newest first).
+     * US-22: List notifications belonging to the authenticated user.
      */
     @Transactional(readOnly = true)
     public List<NotificationResponse> getMyNotifications() {
@@ -131,14 +269,16 @@ public class NotificationService {
     @Transactional(readOnly = true)
     public List<NotificationResponse> getUserNotifications(String username) {
         User currentUser = requireUser(username);
-        return notificationRepository.findByRecipientIdOrderByCreatedAtDesc(currentUser.getId())
+
+        return notificationRepository
+                .findByRecipientIdOrderByCreatedAtDesc(currentUser.getId())
                 .stream()
                 .map(NotificationResponse::from)
                 .toList();
     }
 
     /**
-     * US-24: Retrieve unread notification counter for the currently authenticated user.
+     * US-24: Retrieve unread notification counter.
      */
     @Transactional(readOnly = true)
     public UnreadCountResponse getMyUnreadCount() {
@@ -152,7 +292,7 @@ public class NotificationService {
     }
 
     /**
-     * US-24: Mark a single notification as read, enforcing strict recipient ownership in the backend.
+     * US-24: Mark one notification as read, enforcing recipient ownership.
      */
     @Transactional
     public NotificationResponse markAsRead(Long notificationId) {
@@ -162,10 +302,15 @@ public class NotificationService {
     @Transactional
     public NotificationResponse markAsRead(Long notificationId, String username) {
         User currentUser = requireUser(username);
-        Notification notification = notificationRepository.findById(notificationId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Notification introuvable."));
 
-        if (notification.getRecipient() == null || !isSameUser(notification.getRecipient(), currentUser)) {
+        Notification notification = notificationRepository.findById(notificationId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Notification introuvable."
+                ));
+
+        if (notification.getRecipient() == null
+                || !isSameUser(notification.getRecipient(), currentUser)) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Vous ne pouvez pas modifier la notification d'un autre utilisateur."
@@ -181,7 +326,7 @@ public class NotificationService {
     }
 
     /**
-     * US-24: Mark all unread notifications for the authenticated user as read.
+     * US-24: Mark all unread notifications as read for the authenticated user.
      */
     @Transactional
     public int markAllAsRead() {
@@ -196,18 +341,31 @@ public class NotificationService {
 
     private User requireUser(String username) {
         if (username == null || username.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentification requise.");
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Authentification requise."
+            );
         }
+
         return userRepository.findByEmail(username)
                 .or(() -> userRepository.findByLogin(username))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Utilisateur introuvable."));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "Utilisateur introuvable."
+                ));
     }
 
     private String getCurrentUsername() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
         if (authentication == null || !authentication.isAuthenticated()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentification requise.");
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Authentification requise."
+            );
         }
+
         return authentication.getName();
     }
 
@@ -215,6 +373,7 @@ public class NotificationService {
         if (a.getId() != null && b.getId() != null) {
             return a.getId().equals(b.getId());
         }
+
         return userKey(a).equals(userKey(b));
     }
 
@@ -222,17 +381,25 @@ public class NotificationService {
         if (user.getId() != null) {
             return "id:" + user.getId();
         }
+
         if (user.getEmail() != null && !user.getEmail().isBlank()) {
             return "email:" + user.getEmail().trim().toLowerCase();
         }
-        return "login:" + (user.getLogin() != null ? user.getLogin().trim().toLowerCase() : "");
+
+        return "login:" + (
+                user.getLogin() != null
+                        ? user.getLogin().trim().toLowerCase()
+                        : ""
+        );
     }
 
     private String buildPreview(String content) {
         String trimmed = content.trim().replaceAll("\\s+", " ");
+
         if (trimmed.length() <= PREVIEW_MAX_LENGTH) {
             return trimmed;
         }
+
         return trimmed.substring(0, PREVIEW_MAX_LENGTH - 3) + "...";
     }
 }

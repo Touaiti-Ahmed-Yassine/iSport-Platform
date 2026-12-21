@@ -1,7 +1,7 @@
-
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getMyEvents } from '../services/eventService'
+import { getMyStats } from '../services/authService'
 import './Profile.css'
 
 function formatEventDate(date) {
@@ -62,6 +62,12 @@ function Profile({ user, onUpdate, onChangePassword }) {
   const [passwordError, setPasswordError] = useState('')
   const [passwordMessage, setPasswordMessage] = useState('')
   const [isChangingPassword, setIsChangingPassword] = useState(false)
+
+  // Personal statistics
+  const [stats, setStats] = useState(null)
+  const [statsLoading, setStatsLoading] = useState(true)
+  const [statsError, setStatsError] = useState('')
+  const [statsRetry, setStatsRetry] = useState(0)
 
   // Event history
   const [history, setHistory] = useState([])
@@ -146,6 +152,51 @@ function Profile({ user, onUpdate, onChangePassword }) {
       setPhotoError('Impossible de supprimer la photo.')
     }
   }
+
+  // Load personal statistics independently from event history
+  useEffect(() => {
+    let active = true
+
+    async function loadStats() {
+      setStatsLoading(true)
+      setStatsError('')
+
+      try {
+        const result = await getMyStats()
+
+        if (
+          !result ||
+          typeof result.eventsCreated !== 'number' ||
+          typeof result.eventsJoined !== 'number' ||
+          typeof result.upcomingEvents !== 'number' ||
+          typeof result.completedEvents !== 'number'
+        ) {
+          throw new Error('Format des statistiques invalide.')
+        }
+
+        if (active) {
+          setStats(result)
+        }
+      } catch (err) {
+        if (active) {
+          setStats(null)
+          setStatsError(
+            err.message || 'Impossible de charger vos statistiques.'
+          )
+        }
+      } finally {
+        if (active) {
+          setStatsLoading(false)
+        }
+      }
+    }
+
+    loadStats()
+
+    return () => {
+      active = false
+    }
+  }, [user, statsRetry])
 
   // Load all events created by the authenticated user
   useEffect(() => {
@@ -548,6 +599,85 @@ function Profile({ user, onUpdate, onChangePassword }) {
             </>
           )}
         </div>
+      </section>
+
+      {/* PERSONAL STATISTICS - US-28 */}
+      <section className="profile-statistics">
+        <div className="history-header">
+          <div>
+            <p className="profile-eyebrow">VOTRE PERFORMANCE</p>
+            <h2>Mes statistiques</h2>
+            <p className="profile-subtitle">
+              Consultez votre activité sur la plateforme iSport.
+            </p>
+          </div>
+        </div>
+
+        {statsLoading ? (
+          <div className="history-state">
+            <p>Chargement de vos statistiques...</p>
+          </div>
+        ) : statsError ? (
+          <div className="history-state history-error">
+            <p>{statsError}</p>
+            <button
+              type="button"
+              onClick={() => setStatsRetry((value) => value + 1)}
+            >
+              Réessayer
+            </button>
+          </div>
+        ) : stats ? (
+          <div className="profile-stats-grid">
+            <article className="profile-stat-card">
+              <span className="profile-stat-label">
+                Événements créés
+              </span>
+              <strong className="profile-stat-value">
+                {stats.eventsCreated}
+              </strong>
+              <span className="profile-stat-description">
+                Événements que vous avez organisés
+              </span>
+            </article>
+
+            <article className="profile-stat-card">
+              <span className="profile-stat-label">
+                Événements rejoints
+              </span>
+              <strong className="profile-stat-value">
+                {stats.eventsJoined}
+              </strong>
+              <span className="profile-stat-description">
+                Événements auxquels vous avez participé
+              </span>
+            </article>
+
+            <article className="profile-stat-card">
+              <span className="profile-stat-label">
+                À venir
+              </span>
+              <strong className="profile-stat-value">
+                {stats.upcomingEvents}
+              </strong>
+              <span className="profile-stat-description">
+                Participations à venir
+              </span>
+            </article>
+
+            <article className="profile-stat-card">
+              <span className="profile-stat-label">
+                Terminés
+              </span>
+              <strong className="profile-stat-value">
+                {stats.completedEvents}
+              </strong>
+              <span className="profile-stat-description">
+                Participations terminées
+              </span>
+            </article>
+          </div>
+        ) : null}
       </section>
 
       {/* CHANGE PASSWORD */}

@@ -1,3 +1,4 @@
+
 package com.isport.backend.service;
 
 import com.isport.backend.dto.notification.NotificationResponse;
@@ -5,6 +6,7 @@ import com.isport.backend.entity.Event;
 import com.isport.backend.entity.Notification;
 import com.isport.backend.entity.NotificationType;
 import com.isport.backend.entity.User;
+import com.isport.backend.event.EventUpdateNotificationEvent;
 import com.isport.backend.event.NewMessageNotificationEvent;
 import com.isport.backend.repository.EventRepository;
 import com.isport.backend.repository.NotificationRepository;
@@ -188,6 +190,112 @@ class NotificationServiceTest {
         notificationService.onNewMessage(new NewMessageNotificationEvent(10L, participant1, "Via event"));
 
         verify(notificationRepository, times(1)).saveAll(anyList());
+    }
+
+    // --- US-23: Notifications on event updates ---
+
+    @Test
+    void notifyEventParticipants_WhenEventUpdated_ShouldNotifyParticipantsOnly() {
+        when(eventRepository.findById(10L)).thenReturn(Optional.of(event));
+        when(notificationRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
+
+        List<Notification> created = notificationService.notifyEventParticipants(
+                10L,
+                NotificationType.EVENT_UPDATED,
+                "L'événement a été modifié."
+        );
+
+        assertEquals(2, created.size());
+
+        for (Notification notification : created) {
+            assertEquals(NotificationType.EVENT_UPDATED, notification.getType());
+            assertEquals("L'événement a été modifié.", notification.getMessagePreview());
+            assertEquals(creator, notification.getSender());
+            assertEquals(event, notification.getEvent());
+            assertFalse(notification.isRead());
+            assertNotEquals(creator, notification.getRecipient());
+        }
+
+        List<String> recipients = created.stream()
+                .map(notification -> notification.getRecipient().getLogin())
+                .toList();
+
+        assertTrue(recipients.contains("amine"));
+        assertTrue(recipients.contains("raslene"));
+        assertFalse(recipients.contains("aymen"));
+        verify(notificationRepository).saveAll(anyList());
+    }
+
+    @Test
+    void notifyEventParticipants_WhenEventCancelled_ShouldUseCancellationType() {
+        when(eventRepository.findById(10L)).thenReturn(Optional.of(event));
+        when(notificationRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
+
+        List<Notification> created = notificationService.notifyEventParticipants(
+                10L,
+                NotificationType.EVENT_CANCELLED,
+                "L'événement a été annulé."
+        );
+
+        assertEquals(2, created.size());
+        assertTrue(created.stream().allMatch(
+                notification -> notification.getType() == NotificationType.EVENT_CANCELLED
+        ));
+        assertTrue(created.stream().allMatch(
+                notification -> notification.getMessagePreview().equals("L'événement a été annulé.")
+        ));
+    }
+
+    @Test
+    void notifyEventParticipants_WhenNoParticipants_ShouldNotSaveNotifications() {
+        event.setParticipants(new LinkedHashSet<>());
+        when(eventRepository.findById(10L)).thenReturn(Optional.of(event));
+
+        List<Notification> created = notificationService.notifyEventParticipants(
+                10L,
+                NotificationType.EVENT_UPDATED,
+                "L'événement a été modifié."
+        );
+
+        assertTrue(created.isEmpty());
+        verify(notificationRepository, never()).saveAll(anyList());
+    }
+
+    @Test
+    void onEventUpdated_DomainEvent_ShouldTriggerParticipantNotifications() {
+        when(eventRepository.findById(10L)).thenReturn(Optional.of(event));
+        when(notificationRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
+
+        notificationService.onEventUpdated(
+                new EventUpdateNotificationEvent(
+                        10L,
+                        NotificationType.EVENT_UPDATED,
+                        "Les détails de l'événement ont changé."
+                )
+        );
+
+        verify(notificationRepository).saveAll(anyList());
+    }
+
+    @Test
+    void onEventUpdated_WhenEventCancelled_ShouldTriggerCancellationNotifications() {
+        when(eventRepository.findById(10L)).thenReturn(Optional.of(event));
+        when(notificationRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
+
+        notificationService.onEventUpdated(
+                new EventUpdateNotificationEvent(
+                        10L,
+                        NotificationType.EVENT_CANCELLED,
+                        "L'événement a été annulé."
+                )
+        );
+
+        ArgumentCaptor<List<Notification>> captor = ArgumentCaptor.forClass(List.class);
+        verify(notificationRepository).saveAll(captor.capture());
+
+        assertTrue(captor.getValue().stream().allMatch(
+                notification -> notification.getType() == NotificationType.EVENT_CANCELLED
+        ));
     }
 
     // --- US-24: Counter and read/unread isolation ---
