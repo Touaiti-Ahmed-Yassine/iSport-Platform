@@ -16,8 +16,15 @@ import EventDetails from './pages/EventDetails'
 import EditEvent from './pages/EditEvent'
 import SearchMatches from './pages/SearchMatches'
 import Sports from './pages/Sports'
+import Profile from './pages/Profile'
+import Notifications from './pages/Notifications'
 
-import { logout, getCurrentUser } from './services/authService'
+import {
+  logout,
+  getCurrentUser,
+  updateProfile,
+  changePassword,
+} from './services/authService'
 
 function App() {
   const [view, setView] = useState('login')
@@ -52,6 +59,24 @@ function App() {
       active = false
     }
   }, [])
+
+  async function handleProfileUpdate(updatedFields) {
+    if (!user) {
+      throw new Error('Utilisateur non connecté.')
+    }
+    const updatedUser = await updateProfile(updatedFields)
+    setUser((currentUser) => ({
+      ...currentUser,
+      id: updatedUser.id ?? currentUser.id,
+      login: updatedUser.login,
+      email: updatedUser.email,
+    }))
+    return updatedUser
+  }
+
+  async function handleChangePassword(passwordFields) {
+    await changePassword(passwordFields)
+  }
 
   function handleLogout() {
     logout()
@@ -129,6 +154,20 @@ function App() {
             <Route
               path="/sports"
               element={<Sports />}
+            />
+            <Route
+              path="/profil"
+              element={
+                <Profile
+                  user={user}
+                  onUpdate={handleProfileUpdate}
+                  onChangePassword={handleChangePassword}
+                />
+              }
+            />
+            <Route
+              path="/notifications"
+              element={<Notifications />}
             />
             <Route
               path="*"

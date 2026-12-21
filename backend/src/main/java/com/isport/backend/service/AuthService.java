@@ -1,8 +1,10 @@
 package com.isport.backend.service;
 
 import com.isport.backend.dto.AuthResponse;
+import com.isport.backend.dto.ChangePasswordRequest;
 import com.isport.backend.dto.LoginRequest;
 import com.isport.backend.dto.RegisterRequest;
+import com.isport.backend.dto.UpdateProfileRequest;
 import com.isport.backend.dto.UserResponse;
 import com.isport.backend.entity.User;
 import com.isport.backend.exception.AuthException;
@@ -85,6 +87,81 @@ public class AuthService {
 
     return toUserResponse(user);
 }
+
+    public AuthResponse updateCurrentUser(String currentEmail, UpdateProfileRequest request) {
+        User user = findUser(currentEmail);
+
+        String login = request.login().trim();
+        String email = request.email().trim().toLowerCase();
+
+        if (userRepository.existsByLoginAndIdNot(login, user.getId())) {
+            throw new AuthException(HttpStatus.CONFLICT,
+                    "Ce login est déjà utilisé.");
+        }
+
+        if (userRepository.existsByEmailAndIdNot(email, user.getId())) {
+            throw new AuthException(HttpStatus.CONFLICT,
+                    "Cet email est déjà utilisé.");
+        }
+
+        user.setLogin(login);
+        user.setEmail(email);
+
+        User updated = userRepository.save(user);
+        return createAuthResponse(updated);
+    }
+
+    public void changePassword(String email, ChangePasswordRequest request) {
+        User user = findUser(email);
+
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+            throw new AuthException(HttpStatus.UNAUTHORIZED,
+                    "Mot de passe actuel incorrect.");
+        }
+
+        String newPassword = request.newPassword();
+
+        if (!newPassword.equals(request.confirmNewPassword())) {
+            throw new AuthException(HttpStatus.BAD_REQUEST,
+                    "Les nouveaux mots de passe ne correspondent pas.");
+        }
+
+        if (newPassword.length() < 8 || newPassword.length() > 100
+                || !newPassword.matches(".*[A-Z].*")
+                || !newPassword.matches(".*[a-z].*")
+                || !newPassword.matches(".*\\d.*")) {
+            throw new AuthException(HttpStatus.BAD_REQUEST,
+                    "Le mot de passe doit contenir au moins 8 caractères, une majuscule, une minuscule et un chiffre.");
+        }
+
+        if (passwordEncoder.matches(newPassword, user.getPassword())) {
+            throw new AuthException(HttpStatus.BAD_REQUEST,
+                    "Le nouveau mot de passe doit être différent de l'ancien.");
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+    }
+
+    private User findUser(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new AuthException(
+                        HttpStatus.NOT_FOUND,
+                        "Utilisateur introuvable."
+                ));
+    }
+
+    private AuthResponse createAuthResponse(User user) {
+        String token = jwtService.generateToken(user.getEmail());
+
+        return new AuthResponse(
+                user.getId(),
+                user.getLogin(),
+                user.getEmail(),
+                token,
+                "Bearer"
+        );
+    }
 
     private UserResponse toUserResponse(User user) {
         return new UserResponse(

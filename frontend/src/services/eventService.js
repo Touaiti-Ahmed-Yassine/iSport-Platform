@@ -1,6 +1,7 @@
 import { getToken } from './authService'
 
-const API_URL = 'http://localhost:8080/api'
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '')
+const API_URL = `${API_BASE_URL}/api`
 
 function getAuthHeaders() {
   const token = getToken()
@@ -52,6 +53,28 @@ export async function getUpcomingEvents() {
 
   if (!response.ok) {
     throw new Error(`Impossible de charger les événements (code ${response.status})`)
+  }
+
+  return response.json()
+}
+
+/**
+ * US-26: Historique des événements créés par l'utilisateur connecté
+ */
+export async function getMyEvents() {
+  let response
+
+  try {
+    response = await fetch(`${API_URL}/events/my-events`, {
+      headers: getAuthHeaders(),
+    })
+  } catch {
+    throw new Error('Impossible de contacter le serveur')
+  }
+
+  if (!response.ok) {
+    const errorBody = await response.json().catch(() => null)
+    throw new Error(errorBody?.message || `Impossible de charger votre historique (code ${response.status})`)
   }
 
   return response.json()
@@ -174,4 +197,36 @@ export async function deleteEvent(id) {
   }
 
   return true
+}
+
+/**
+ * US-14 à US-18 : recherche paginée d'événements.
+ * GET /api/events/search?sportId=&dateFrom=&dateTo=&lieu=&page=&size=
+ */
+export async function searchEvents({ sportId, dateFrom, dateTo, lieu, page = 0, size = 10 } = {}) {
+  const params = new URLSearchParams()
+
+  if (sportId) params.set('sportId', sportId)
+  if (dateFrom) params.set('dateFrom', dateFrom)
+  if (dateTo) params.set('dateTo', dateTo)
+  if (lieu && lieu.trim()) params.set('lieu', lieu.trim())
+  params.set('page', page)
+  params.set('size', size)
+
+  let response
+
+  try {
+    response = await fetch(`${API_URL}/events/search?${params.toString()}`, {
+      headers: getAuthHeaders(),
+    })
+  } catch {
+    throw new Error('Impossible de contacter le serveur')
+  }
+
+  if (!response.ok) {
+    const errorBody = await response.json().catch(() => null)
+    throw new Error(errorBody?.message || `Impossible de lancer la recherche (code ${response.status})`)
+  }
+
+  return response.json()
 }
