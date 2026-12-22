@@ -789,3 +789,72 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* ================================
+   ACCOUNT ACTIONS / LOGOUT
+================================ */
+
+.profile-logout-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 32px;
+  padding: 25px 30px;
+  border: 1px solid #f0dada;
+  border-radius: 18px;
+  background: #fffafa;
+}
+
+.profile-logout-section h2 {
+  margin: 0 0 7px;
+  color: #172238;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.profile-logout-section p {
+  margin: 0;
+  color: #758196;
+  font-size: 13px;
+}
+
+.profile-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 22px;
+  border: 1px solid #e8bcbc;
+  border-radius: 10px;
+  background: #fff0f0;
+  color: #bd3434;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.profile-logout-btn:hover {
+  background: #ffe0e0;
+  transform: translateY(-2px);
+}
+
+.profile-logout-btn:focus-visible {
+  outline: 3px solid rgba(189, 52, 52, 0.25);
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .profile-logout-section {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 21px 17px;
+  }
+
+  .profile-logout-btn {
+    width: 100%;
+  }
+}

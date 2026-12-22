@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
@@ -83,8 +84,21 @@ function App() {
 
   function handleLogout() {
     logout()
+
+    // Reset the previous page before showing the login screen.
+    window.history.replaceState(null, '', '/')
+
     setUser(null)
     setView('login')
+    setNotice('')
+  }
+
+  function handleLoginSuccess(loggedUser) {
+    // Always start authenticated navigation from the home route.
+    window.history.replaceState(null, '', '/')
+
+    setNotice('')
+    setUser(loggedUser)
   }
 
   function selectAuthView(nextView) {
@@ -119,10 +133,7 @@ function App() {
         ) : (
           <Login
             notice={notice}
-            onSuccess={(loggedUser) => {
-              setNotice('')
-              setUser(loggedUser)
-            }}
+            onSuccess={handleLoginSuccess}
             onSwitch={() => setView('register')}
           />
         )}
@@ -135,43 +146,43 @@ function App() {
       <div className="app-shell">
         <Navbar />
 
-        <div className="app-user-bar">
-          <span>Connecté : {user.login}</span>
-          <button type="button" onClick={handleLogout}>
-            Déconnexion
-          </button>
-        </div>
-
         <main className="app-main">
           <Routes>
             <Route
               path="/"
               element={<Navigate to="/tableau-de-bord" replace />}
             />
+
             <Route
               path="/tableau-de-bord"
               element={<Dashboard />}
             />
+
             <Route
               path="/creer-match"
               element={<CreateEvent />}
             />
+
             <Route
               path="/events/:id"
               element={<EventDetails />}
             />
+
             <Route
               path="/events/:id/modifier"
               element={<EditEvent />}
             />
+
             <Route
               path="/rechercher"
               element={<SearchMatches />}
             />
+
             <Route
               path="/sports"
               element={<Sports />}
             />
+
             <Route
               path="/profil"
               element={
@@ -179,13 +190,16 @@ function App() {
                   user={user}
                   onUpdate={handleProfileUpdate}
                   onChangePassword={handleChangePassword}
+                  onLogout={handleLogout}
                 />
               }
             />
+
             <Route
               path="/notifications"
               element={<Notifications />}
             />
+
             <Route
               path="*"
               element={<Navigate to="/tableau-de-bord" replace />}
