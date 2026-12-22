@@ -620,3 +620,18 @@
     font-size: 13.5px;
   }
 }
+
+/* Authentication forms inside the public landing page */
+.auth-embedded {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.auth-embedded .auth-card {
+  width: 100%;
+  max-width: 470px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
@@ -9,6 +8,7 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
+import PublicLanding from './components/PublicLanding'
 
 import Dashboard from './pages/Dashboard'
 import CreateEvent from './pages/CreateEvent'
@@ -64,13 +64,16 @@ function App() {
     if (!user) {
       throw new Error('Utilisateur non connecté.')
     }
+
     const updatedUser = await updateProfile(updatedFields)
+
     setUser((currentUser) => ({
       ...currentUser,
       id: updatedUser.id ?? currentUser.id,
       login: updatedUser.login,
       email: updatedUser.email,
     }))
+
     return updatedUser
   }
 
@@ -84,32 +87,46 @@ function App() {
     setView('login')
   }
 
+  function selectAuthView(nextView) {
+    setView(nextView)
+
+    requestAnimationFrame(() => {
+      document.getElementById('auth-section')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      })
+    })
+  }
+
   if (checkingSession) {
     return <p>Chargement de votre session...</p>
   }
 
   if (!user) {
-    if (view === 'register') {
-      return (
-        <Register
-          onSuccess={() => {
-            setNotice('Compte créé. Vous pouvez vous connecter.')
-            setView('login')
-          }}
-          onSwitch={() => setView('login')}
-        />
-      )
-    }
-
     return (
-      <Login
-        notice={notice}
-        onSuccess={(loggedUser) => {
-          setNotice('')
-          setUser(loggedUser)
-        }}
-        onSwitch={() => setView('register')}
-      />
+      <PublicLanding
+        onLogin={() => selectAuthView('login')}
+        onRegister={() => selectAuthView('register')}
+      >
+        {view === 'register' ? (
+          <Register
+            onSuccess={() => {
+              setNotice('Compte créé. Vous pouvez vous connecter.')
+              setView('login')
+            }}
+            onSwitch={() => setView('login')}
+          />
+        ) : (
+          <Login
+            notice={notice}
+            onSuccess={(loggedUser) => {
+              setNotice('')
+              setUser(loggedUser)
+            }}
+            onSwitch={() => setView('register')}
+          />
+        )}
+      </PublicLanding>
     )
   }
 
