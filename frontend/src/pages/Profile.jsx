@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getMyEvents } from '../services/eventService'
@@ -31,7 +32,7 @@ function getStatusLabel(status) {
   return statuses[status] || status || 'Non disponible'
 }
 
-function Profile({ user, onUpdate, onChangePassword }) {
+function Profile({ user, onUpdate, onChangePassword, onLogout }) {
   const [isEditing, setIsEditing] = useState(false)
   const [login, setLogin] = useState(user?.login || '')
   const [email, setEmail] = useState(user?.email || '')
@@ -889,6 +890,23 @@ function Profile({ user, onUpdate, onChangePassword }) {
             ))}
           </div>
         )}
+      </section>
+
+      {/* ACCOUNT ACTIONS / LOGOUT */}
+      <section className="profile-logout-section">
+        <div>
+          <h2>Votre compte</h2>
+          <p>Vous souhaitez quitter votre espace iSport ?</p>
+        </div>
+
+        <button
+          type="button"
+          className="profile-logout-btn"
+          onClick={onLogout}
+        >
+          Déconnexion
+          <span aria-hidden="true">↗</span>
+        </button>
       </section>
     </div>
   )
