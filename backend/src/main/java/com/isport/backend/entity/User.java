@@ -1,3 +1,4 @@
+
 package com.isport.backend.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -16,6 +17,13 @@ public class User {
 
     @Column(nullable = false, unique = true)
     private String email;
+
+    // Optional contact information
+    @Column(length = 30)
+    private String telephone;
+
+    @Column(length = 100)
+    private String ville;
 
     // BCrypt hash only, never serialized or deserialized
     @JsonIgnore
@@ -43,6 +51,22 @@ public class User {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getTelephone() {
+        return telephone;
+    }
+
+    public void setTelephone(String telephone) {
+        this.telephone = telephone;
+    }
+
+    public String getVille() {
+        return ville;
+    }
+
+    public void setVille(String ville) {
+        this.ville = ville;
     }
 
     public String getPassword() {

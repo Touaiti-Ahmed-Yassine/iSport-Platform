@@ -100,6 +100,7 @@ class _EventsListScreenState extends State<EventsListScreen> {
           user: widget.user,
           authService: widget.authService,
           onProfileUpdated: widget.onProfileUpdated,
+          onLogout: widget.onLogout,
         ),
       ),
     );
@@ -121,12 +122,6 @@ class _EventsListScreenState extends State<EventsListScreen> {
             icon: const Icon(Icons.account_circle_outlined),
             onPressed: _openProfile,
           ),
-          if (widget.onLogout != null)
-            IconButton(
-              tooltip: 'Se déconnecter',
-              icon: const Icon(Icons.logout),
-              onPressed: widget.onLogout,
-            ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(

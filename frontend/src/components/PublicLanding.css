@@ -625,3 +625,118 @@
 #auth-section {
   scroll-margin-top: 90px;
 }
+
+
+/* Interactive Three.js sports showcase */
+
+.landing-hero-visual {
+  min-width: 0;
+}
+
+.sports-balls-container {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid rgba(247, 250, 252, 0.12);
+  border-radius: 16px;
+  background:
+    radial-gradient(
+      circle at 50% 45%,
+      rgba(216, 255, 0, 0.07),
+      transparent 65%
+    ),
+    rgba(5, 25, 39, 0.35);
+}
+
+.sports-balls-canvas {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.sports-balls-canvas:active {
+  cursor: grabbing;
+}
+
+.sports-balls-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sports-balls-controls {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0 4px;
+}
+
+.sports-ball-button {
+  padding: 9px 14px;
+  border: 1px solid rgba(216, 255, 0, 0.65);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--landing-white);
+  font-size: 11px;
+  font-weight: 700;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.sports-ball-button:hover,
+.sports-ball-button.active {
+  background: var(--landing-lime);
+  color: var(--landing-navy);
+}
+
+.sports-ball-button:focus-visible {
+  outline: 2px solid var(--landing-white);
+  outline-offset: 3px;
+}
+
+.sports-balls-fallback {
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--landing-white);
+  text-align: center;
+}
+
+.sports-balls-fallback span {
+  color: var(--landing-lime);
+  font-size: 48px;
+  font-weight: 900;
+}
+
+.sports-balls-fallback p {
+  color: #C3D0D9;
+}
+
+@media (max-width: 850px) {
+  .landing-hero-visual {
+    min-height: 0;
+  }
+
+  .sports-balls-canvas {
+    height: 360px !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .sports-balls-container {
+    padding: 6px;
+  }
+
+  .sports-balls-canvas {
+    height: 300px !important;
+  }
+
+  .sports-ball-button {
+    padding: 8px 11px;
+    font-size: 10px;
+  }
+}

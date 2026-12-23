@@ -1,3 +1,4 @@
+
 package com.isport.backend.config;
 
 import com.isport.backend.security.JwtAuthenticationFilter;
@@ -28,6 +29,7 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
+        // Existing React frontend origins
         configuration.setAllowedOrigins(
                 List.of(
                         "http://localhost:5173",
@@ -35,6 +37,14 @@ public class SecurityConfig {
                         "http://localhost:5175",
                         "http://localhost:5176",
                         "http://localhost:3000"
+                )
+        );
+
+        // Flutter Web development origins (Edge / Chrome)
+        configuration.setAllowedOriginPatterns(
+                List.of(
+                        "http://localhost:*",
+                        "http://127.0.0.1:*"
                 )
         );
 
@@ -74,9 +84,23 @@ public class SecurityConfig {
                 })
             )
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
-                .requestMatchers("/api/auth/me", "/api/auth/change-password").authenticated()
-                .requestMatchers("/", "/error", "/api/sports/**", "/api/auth/register", "/api/auth/login", "/ws").permitAll()
+                .requestMatchers(
+                    "/v3/api-docs/**",
+                    "/swagger-ui.html",
+                    "/swagger-ui/**"
+                ).permitAll()
+                .requestMatchers(
+                    "/api/auth/me",
+                    "/api/auth/change-password"
+                ).authenticated()
+                .requestMatchers(
+                    "/",
+                    "/error",
+                    "/api/sports/**",
+                    "/api/auth/register",
+                    "/api/auth/login",
+                    "/ws"
+                ).permitAll()
                 .anyRequest().authenticated()
             )
             .addFilterBefore(

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
@@ -71,8 +70,10 @@ function App() {
     setUser((currentUser) => ({
       ...currentUser,
       id: updatedUser.id ?? currentUser.id,
-      login: updatedUser.login,
-      email: updatedUser.email,
+      login: updatedUser.login ?? currentUser.login,
+      email: updatedUser.email ?? currentUser.email,
+      telephone: updatedUser.telephone ?? updatedFields.telephone ?? currentUser.telephone,
+      ville: updatedUser.ville ?? updatedFields.ville ?? currentUser.ville,
     }))
 
     return updatedUser

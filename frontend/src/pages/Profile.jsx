@@ -36,11 +36,13 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
   const [isEditing, setIsEditing] = useState(false)
   const [login, setLogin] = useState(user?.login || '')
   const [email, setEmail] = useState(user?.email || '')
+  const [telephone, setTelephone] = useState(user?.telephone || '')
+  const [ville, setVille] = useState(user?.ville || '')
+
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [isSavingProfile, setIsSavingProfile] = useState(false)
 
-  // Profile photo
   const photoStorageKey = `isport_profile_photo_${
     user?.id_user ?? user?.id ?? user?.email ?? user?.login ?? 'guest'
   }`
@@ -55,7 +57,6 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
 
   const [photoError, setPhotoError] = useState('')
 
-  // Password
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -64,13 +65,11 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
   const [passwordMessage, setPasswordMessage] = useState('')
   const [isChangingPassword, setIsChangingPassword] = useState(false)
 
-  // Personal statistics
   const [stats, setStats] = useState(null)
   const [statsLoading, setStatsLoading] = useState(true)
   const [statsError, setStatsError] = useState('')
   const [statsRetry, setStatsRetry] = useState(0)
 
-  // Event history
   const [history, setHistory] = useState([])
   const [historyLoading, setHistoryLoading] = useState(true)
   const [historyError, setHistoryError] = useState('')
@@ -82,9 +81,18 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
     setIsEditing(false)
     setMessage('')
     setError('')
+
+    // AuthResponse may not contain these optional fields.
+    // Preserve their current values when the parent updates the user.
+    if (user && Object.prototype.hasOwnProperty.call(user, 'telephone')) {
+      setTelephone(user.telephone || '')
+    }
+
+    if (user && Object.prototype.hasOwnProperty.call(user, 'ville')) {
+      setVille(user.ville || '')
+    }
   }, [user])
 
-  // Load profile photo
   useEffect(() => {
     try {
       setProfilePhoto(localStorage.getItem(photoStorageKey) || '')
@@ -95,7 +103,6 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
     }
   }, [photoStorageKey])
 
-  // Upload profile photo
   const handlePhotoChange = (event) => {
     const file = event.target.files?.[0]
 
@@ -143,7 +150,6 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
     event.target.value = ''
   }
 
-  // Remove profile photo
   const handleRemovePhoto = () => {
     try {
       localStorage.removeItem(photoStorageKey)
@@ -154,7 +160,6 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
     }
   }
 
-  // Load personal statistics independently from event history
   useEffect(() => {
     let active = true
 
@@ -199,7 +204,6 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
     }
   }, [user, statsRetry])
 
-  // Load all events created by the authenticated user
   useEffect(() => {
     let active = true
 
@@ -238,20 +242,18 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
     }
   }, [user, historyRetry])
 
-  const initials = (login || 'U')
-    .trim()
-    .charAt(0)
-    .toUpperCase()
+  const initials = (login || 'U').trim().charAt(0).toUpperCase()
 
   const handleCancel = () => {
     setLogin(user?.login || '')
     setEmail(user?.email || '')
+    setTelephone(user?.telephone || telephone)
+    setVille(user?.ville || ville)
     setMessage('')
     setError('')
     setIsEditing(false)
   }
 
-  // Save profile information through the backend
   const handleSave = async (event) => {
     event.preventDefault()
 
@@ -260,6 +262,8 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
 
     const cleanLogin = login.trim()
     const cleanEmail = email.trim().toLowerCase()
+    const cleanTelephone = telephone.trim()
+    const cleanVille = ville.trim()
 
     if (cleanLogin.length < 3) {
       setError(
@@ -287,9 +291,21 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
       return
     }
 
+    if (cleanTelephone.length > 30) {
+      setError('Le téléphone ne doit pas dépasser 30 caractères.')
+      return
+    }
+
+    if (cleanVille.length > 100) {
+      setError('La ville ne doit pas dépasser 100 caractères.')
+      return
+    }
+
     const unchanged =
       cleanLogin === (user?.login || '') &&
-      cleanEmail === (user?.email || '').toLowerCase()
+      cleanEmail === (user?.email || '').toLowerCase() &&
+      cleanTelephone === (user?.telephone || telephone).trim() &&
+      cleanVille === (user?.ville || ville).trim()
 
     if (unchanged) {
       setMessage('Aucune modification à enregistrer.')
@@ -310,10 +326,15 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
       await onUpdate({
         login: cleanLogin,
         email: cleanEmail,
+        telephone: cleanTelephone,
+        ville: cleanVille,
       })
 
       setLogin(cleanLogin)
       setEmail(cleanEmail)
+      setTelephone(cleanTelephone)
+      setVille(cleanVille)
+
       setMessage('Modifications enregistrées avec succès.')
       setIsEditing(false)
     } catch (err) {
@@ -326,7 +347,6 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
     }
   }
 
-  // Change password through the backend
   const handlePasswordChange = async (event) => {
     event.preventDefault()
 
@@ -425,38 +445,18 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
 
   return (
     <div className="profile-page">
-      {/* PROFILE HEADER */}
-      <div className="profile-header">
-        <div>
-          <p className="profile-eyebrow">MON ESPACE PERSONNEL</p>
-          <h1>Mon profil</h1>
-          <p className="profile-subtitle">
-            Consultez et gérez les informations de votre compte iSport.
-          </p>
-        </div>
+      <header className="profile-page-heading">
+        <p className="profile-eyebrow">MON ESPACE PERSONNEL</p>
+        <h1>Mon profil</h1>
+        <p className="profile-subtitle">
+          Consultez et gérez les informations de votre compte iSport.
+        </p>
+      </header>
 
-        {!isEditing && (
-          <button
-            className="profile-edit-btn"
-            type="button"
-            onClick={() => {
-              setMessage('')
-              setError('')
-              setIsEditing(true)
-            }}
-          >
-            Modifier le profil
-          </button>
-        )}
-      </div>
-
-      {/* PROFILE INFORMATION */}
-      <section className="profile-card">
-        <div className="profile-cover" />
-
-        <div className="profile-content">
-          {/* PROFILE PHOTO */}
-          <div className="profile-photo-section">
+      {/* IDENTITY CARD */}
+      <section className="profile-card profile-identity-card">
+        <div className="profile-identity-layout">
+          <div className="profile-avatar-wrapper">
             <div className="profile-avatar">
               {profilePhoto ? (
                 <img
@@ -469,63 +469,107 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
               )}
             </div>
 
-            <div className="profile-photo-actions">
-              <label className="profile-photo-upload">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handlePhotoChange}
+            <label
+              className="profile-photo-camera"
+              title="Changer la photo"
+              aria-label="Changer la photo de profil"
+            >
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoChange}
+              />
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                className="profile-camera-icon"
+              >
+                <path
+                  d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinejoin="round"
                 />
-                <span>
-                  {profilePhoto ? 'Changer la photo' : 'Ajouter une photo'}
-                </span>
-              </label>
+                <circle
+                  cx="12"
+                  cy="13"
+                  r="3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                />
+              </svg>
+            </label>
 
-              {profilePhoto && (
-                <button
-                  type="button"
-                  className="profile-photo-remove"
-                  onClick={handleRemovePhoto}
-                >
-                  Supprimer
-                </button>
-              )}
-
-              <p className="profile-photo-hint">
-                JPG, PNG ou autre image · Maximum 2 MB
-              </p>
-            </div>
+            {profilePhoto && (
+              <button
+                type="button"
+                className="profile-photo-remove"
+                onClick={handleRemovePhoto}
+              >
+                Supprimer la photo
+              </button>
+            )}
           </div>
-
-          {photoError && (
-            <p className="profile-message" role="alert">
-              {photoError}
-            </p>
-          )}
 
           <div className="profile-identity">
             <h2>{login || 'Utilisateur'}</h2>
             <span className="profile-badge">Membre iSport</span>
+            <p className="profile-identity-email">
+              {email || 'Adresse e-mail non disponible'}
+            </p>
           </div>
 
-          <div className="profile-divider" />
-
-          {message && (
-            <p className="profile-message" role="status">
-              {message}
-            </p>
+          {!isEditing && (
+            <button
+              className="profile-edit-btn"
+              type="button"
+              onClick={() => {
+                setLogin(user?.login || '')
+                setEmail(user?.email || '')
+                setTelephone(telephone || user?.telephone || '')
+                setVille(ville || user?.ville || '')
+                setMessage('')
+                setError('')
+                setIsEditing(true)
+              }}
+            >
+              Modifier le profil
+            </button>
           )}
+        </div>
 
-          {error && (
-            <p className="profile-message" role="alert">
-              {error}
-            </p>
-          )}
+        <p className="profile-photo-hint">
+          JPG, PNG ou autre image · Maximum 2 MB
+        </p>
 
-          {isEditing ? (
-            <form className="profile-form" onSubmit={handleSave}>
-              <h3>Modifier mes informations</h3>
+        {photoError && (
+          <p className="profile-message" role="alert">
+            {photoError}
+          </p>
+        )}
 
+        {message && (
+          <p className="profile-message" role="status">
+            {message}
+          </p>
+        )}
+
+        {error && (
+          <p className="profile-message" role="alert">
+            {error}
+          </p>
+        )}
+      </section>
+
+      {/* PERSONAL INFORMATION */}
+      <section className="profile-card profile-information-card">
+        {isEditing ? (
+          <form className="profile-form" onSubmit={handleSave}>
+            <h3>Modifier mes informations</h3>
+
+            <div className="profile-info-grid profile-edit-grid">
               <div className="profile-form-group">
                 <label htmlFor="profile-login">
                   Nom d'utilisateur
@@ -564,45 +608,102 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
                 />
               </div>
 
-              <div className="profile-actions">
-                <button
-                  type="button"
-                  onClick={handleCancel}
-                  disabled={isSavingProfile}
-                >
-                  Annuler
-                </button>
-
-                <button type="submit" disabled={isSavingProfile}>
-                  {isSavingProfile ? 'Enregistrement...' : 'Enregistrer'}
-                </button>
+              <div className="profile-form-group">
+                <label htmlFor="profile-telephone">
+                  Téléphone <span className="profile-optional">(optionnel)</span>
+                </label>
+                <input
+                  id="profile-telephone"
+                  type="tel"
+                  value={telephone}
+                  onChange={(e) => {
+                    setTelephone(e.target.value)
+                    setError('')
+                    setMessage('')
+                  }}
+                  maxLength={30}
+                  placeholder="+216 XX XXX XXX"
+                  autoComplete="tel"
+                />
               </div>
-            </form>
-          ) : (
-            <>
-              <h3>Informations personnelles</h3>
 
-              <div className="profile-info-grid">
-                <div className="profile-info-item">
-                  <span className="profile-info-label">
-                    Nom d'utilisateur
-                  </span>
-                  <strong>{login || 'Non disponible'}</strong>
-                </div>
-
-                <div className="profile-info-item">
-                  <span className="profile-info-label">
-                    Adresse e-mail
-                  </span>
-                  <strong>{email || 'Non disponible'}</strong>
-                </div>
+              <div className="profile-form-group">
+                <label htmlFor="profile-ville">
+                  Ville <span className="profile-optional">(optionnel)</span>
+                </label>
+                <input
+                  id="profile-ville"
+                  type="text"
+                  value={ville}
+                  onChange={(e) => {
+                    setVille(e.target.value)
+                    setError('')
+                    setMessage('')
+                  }}
+                  maxLength={100}
+                  placeholder="Ex. Tunis"
+                  autoComplete="address-level2"
+                />
               </div>
-            </>
-          )}
-        </div>
+            </div>
+
+            <div className="profile-actions">
+              <button
+                type="button"
+                onClick={handleCancel}
+                disabled={isSavingProfile}
+              >
+                Annuler
+              </button>
+
+              <button type="submit" disabled={isSavingProfile}>
+                {isSavingProfile ? 'Enregistrement...' : 'Enregistrer'}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <div className="profile-section-heading">
+              <div>
+                <p className="profile-eyebrow">VOS COORDONNÉES</p>
+                <h3>Informations personnelles</h3>
+              </div>
+            </div>
+
+            <div className="profile-info-grid">
+              <div className="profile-info-item">
+                <span className="profile-info-label">
+                  Nom d'utilisateur
+                </span>
+                <strong>{login || 'Non disponible'}</strong>
+              </div>
+
+              <div className="profile-info-item">
+                <span className="profile-info-label">
+                  Adresse e-mail
+                </span>
+                <strong>{email || 'Non disponible'}</strong>
+              </div>
+
+              <div className="profile-info-item">
+                <span className="profile-info-label">
+                  Téléphone
+                </span>
+                <strong>{telephone || 'Non renseigné'}</strong>
+              </div>
+
+              <div className="profile-info-item">
+                <span className="profile-info-label">
+                  Ville
+                </span>
+                <strong>{ville || 'Non renseignée'}</strong>
+              </div>
+            </div>
+          </>
+        )}
       </section>
 
-      {/* PERSONAL STATISTICS - US-28 */}
+      {/* PERSONAL STATISTICS */}
       <section className="profile-statistics">
         <div className="history-header">
           <div>
@@ -655,9 +756,7 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
             </article>
 
             <article className="profile-stat-card">
-              <span className="profile-stat-label">
-                À venir
-              </span>
+              <span className="profile-stat-label">À venir</span>
               <strong className="profile-stat-value">
                 {stats.upcomingEvents}
               </strong>
@@ -667,9 +766,7 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
             </article>
 
             <article className="profile-stat-card">
-              <span className="profile-stat-label">
-                Terminés
-              </span>
+              <span className="profile-stat-label">Terminés</span>
               <strong className="profile-stat-value">
                 {stats.completedEvents}
               </strong>
@@ -892,7 +989,7 @@ function Profile({ user, onUpdate, onChangePassword, onLogout }) {
         )}
       </section>
 
-      {/* ACCOUNT ACTIONS / LOGOUT */}
+      {/* ACCOUNT ACTIONS */}
       <section className="profile-logout-section">
         <div>
           <h2>Votre compte</h2>

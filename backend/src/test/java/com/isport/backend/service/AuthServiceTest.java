@@ -1,3 +1,4 @@
+
 package com.isport.backend.service;
 
 import com.isport.backend.dto.AuthResponse;
@@ -51,15 +52,25 @@ class AuthServiceTest {
 
     @Test
     void updateCurrentUser_ShouldNormalizeAndReturnFreshToken() {
-        when(userRepository.findByEmail("raslen@isport.tn")).thenReturn(Optional.of(user));
-        when(userRepository.existsByLoginAndIdNot("raslen2", 1L)).thenReturn(false);
-        when(userRepository.existsByEmailAndIdNot("new@isport.tn", 1L)).thenReturn(false);
-        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(jwtService.generateToken("new@isport.tn")).thenReturn("fresh-jwt");
+        when(userRepository.findByEmail("raslen@isport.tn"))
+                .thenReturn(Optional.of(user));
+        when(userRepository.existsByLoginAndIdNot("raslen2", 1L))
+                .thenReturn(false);
+        when(userRepository.existsByEmailAndIdNot("new@isport.tn", 1L))
+                .thenReturn(false);
+        when(userRepository.save(any(User.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+        when(jwtService.generateToken("new@isport.tn"))
+                .thenReturn("fresh-jwt");
 
         AuthResponse response = authService.updateCurrentUser(
                 "raslen@isport.tn",
-                new UpdateProfileRequest(" raslen2 ", " NEW@ISPORT.TN ")
+                new UpdateProfileRequest(
+                        " raslen2 ",
+                        " NEW@ISPORT.TN ",
+                        null,
+                        null
+                )
         );
 
         assertEquals("raslen2", response.login());
@@ -68,12 +79,50 @@ class AuthServiceTest {
     }
 
     @Test
+    void updateCurrentUser_ShouldSaveTelephoneAndVille() {
+        when(userRepository.findByEmail("raslen@isport.tn"))
+                .thenReturn(Optional.of(user));
+        when(userRepository.existsByLoginAndIdNot("raslen", 1L))
+                .thenReturn(false);
+        when(userRepository.existsByEmailAndIdNot("raslen@isport.tn", 1L))
+                .thenReturn(false);
+        when(userRepository.save(any(User.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+        when(jwtService.generateToken("raslen@isport.tn"))
+                .thenReturn("fresh-jwt");
+
+        authService.updateCurrentUser(
+                "raslen@isport.tn",
+                new UpdateProfileRequest(
+                        "raslen",
+                        "raslen@isport.tn",
+                        "+21612345678",
+                        "Tunis"
+                )
+        );
+
+        assertEquals("+21612345678", user.getTelephone());
+        assertEquals("Tunis", user.getVille());
+        verify(userRepository).save(user);
+    }
+
+    @Test
     void updateCurrentUser_WhenDuplicateLogin_ShouldThrow409() {
-        when(userRepository.findByEmail("raslen@isport.tn")).thenReturn(Optional.of(user));
-        when(userRepository.existsByLoginAndIdNot("taken", 1L)).thenReturn(true);
+        when(userRepository.findByEmail("raslen@isport.tn"))
+                .thenReturn(Optional.of(user));
+        when(userRepository.existsByLoginAndIdNot("taken", 1L))
+                .thenReturn(true);
 
         AuthException ex = assertThrows(AuthException.class, () ->
-                authService.updateCurrentUser("raslen@isport.tn", new UpdateProfileRequest("taken", "raslen@isport.tn"))
+                authService.updateCurrentUser(
+                        "raslen@isport.tn",
+                        new UpdateProfileRequest(
+                                "taken",
+                                "raslen@isport.tn",
+                                null,
+                                null
+                        )
+                )
         );
 
         assertEquals(HttpStatus.CONFLICT, ex.getStatus());
@@ -82,12 +131,23 @@ class AuthServiceTest {
 
     @Test
     void updateCurrentUser_WhenDuplicateEmail_ShouldThrow409() {
-        when(userRepository.findByEmail("raslen@isport.tn")).thenReturn(Optional.of(user));
-        when(userRepository.existsByLoginAndIdNot("raslen", 1L)).thenReturn(false);
-        when(userRepository.existsByEmailAndIdNot("taken@isport.tn", 1L)).thenReturn(true);
+        when(userRepository.findByEmail("raslen@isport.tn"))
+                .thenReturn(Optional.of(user));
+        when(userRepository.existsByLoginAndIdNot("raslen", 1L))
+                .thenReturn(false);
+        when(userRepository.existsByEmailAndIdNot("taken@isport.tn", 1L))
+                .thenReturn(true);
 
         AuthException ex = assertThrows(AuthException.class, () ->
-                authService.updateCurrentUser("raslen@isport.tn", new UpdateProfileRequest("raslen", "taken@isport.tn"))
+                authService.updateCurrentUser(
+                        "raslen@isport.tn",
+                        new UpdateProfileRequest(
+                                "raslen",
+                                "taken@isport.tn",
+                                null,
+                                null
+                        )
+                )
         );
 
         assertEquals(HttpStatus.CONFLICT, ex.getStatus());
@@ -96,14 +156,22 @@ class AuthServiceTest {
 
     @Test
     void changePassword_WhenValid_ShouldEncodeAndSave() {
-        when(userRepository.findByEmail("raslen@isport.tn")).thenReturn(Optional.of(user));
-        when(passwordEncoder.matches("OldPass123", "encodedOldPass")).thenReturn(true);
-        when(passwordEncoder.matches("NewPass123", "encodedOldPass")).thenReturn(false);
-        when(passwordEncoder.encode("NewPass123")).thenReturn("encodedNewPass");
+        when(userRepository.findByEmail("raslen@isport.tn"))
+                .thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("OldPass123", "encodedOldPass"))
+                .thenReturn(true);
+        when(passwordEncoder.matches("NewPass123", "encodedOldPass"))
+                .thenReturn(false);
+        when(passwordEncoder.encode("NewPass123"))
+                .thenReturn("encodedNewPass");
 
         authService.changePassword(
                 "raslen@isport.tn",
-                new ChangePasswordRequest("OldPass123", "NewPass123", "NewPass123")
+                new ChangePasswordRequest(
+                        "OldPass123",
+                        "NewPass123",
+                        "NewPass123"
+                )
         );
 
         assertEquals("encodedNewPass", user.getPassword());
@@ -112,13 +180,19 @@ class AuthServiceTest {
 
     @Test
     void changePassword_WhenCurrentWrong_ShouldThrow401() {
-        when(userRepository.findByEmail("raslen@isport.tn")).thenReturn(Optional.of(user));
-        when(passwordEncoder.matches("WrongPass", "encodedOldPass")).thenReturn(false);
+        when(userRepository.findByEmail("raslen@isport.tn"))
+                .thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("WrongPass", "encodedOldPass"))
+                .thenReturn(false);
 
         AuthException ex = assertThrows(AuthException.class, () ->
                 authService.changePassword(
                         "raslen@isport.tn",
-                        new ChangePasswordRequest("WrongPass", "NewPass123", "NewPass123")
+                        new ChangePasswordRequest(
+                                "WrongPass",
+                                "NewPass123",
+                                "NewPass123"
+                        )
                 )
         );
 
@@ -128,13 +202,19 @@ class AuthServiceTest {
 
     @Test
     void changePassword_WhenConfirmationMismatch_ShouldThrow400() {
-        when(userRepository.findByEmail("raslen@isport.tn")).thenReturn(Optional.of(user));
-        when(passwordEncoder.matches("OldPass123", "encodedOldPass")).thenReturn(true);
+        when(userRepository.findByEmail("raslen@isport.tn"))
+                .thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("OldPass123", "encodedOldPass"))
+                .thenReturn(true);
 
         AuthException ex = assertThrows(AuthException.class, () ->
                 authService.changePassword(
                         "raslen@isport.tn",
-                        new ChangePasswordRequest("OldPass123", "NewPass123", "OtherPass123")
+                        new ChangePasswordRequest(
+                                "OldPass123",
+                                "NewPass123",
+                                "OtherPass123"
+                        )
                 )
         );
 
@@ -143,13 +223,19 @@ class AuthServiceTest {
 
     @Test
     void changePassword_WhenWeakPassword_ShouldThrow400() {
-        when(userRepository.findByEmail("raslen@isport.tn")).thenReturn(Optional.of(user));
-        when(passwordEncoder.matches("OldPass123", "encodedOldPass")).thenReturn(true);
+        when(userRepository.findByEmail("raslen@isport.tn"))
+                .thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("OldPass123", "encodedOldPass"))
+                .thenReturn(true);
 
         AuthException ex = assertThrows(AuthException.class, () ->
                 authService.changePassword(
                         "raslen@isport.tn",
-                        new ChangePasswordRequest("OldPass123", "weakpass", "weakpass")
+                        new ChangePasswordRequest(
+                                "OldPass123",
+                                "weakpass",
+                                "weakpass"
+                        )
                 )
         );
 
@@ -158,13 +244,19 @@ class AuthServiceTest {
 
     @Test
     void changePassword_WhenSameAsCurrent_ShouldThrow400() {
-        when(userRepository.findByEmail("raslen@isport.tn")).thenReturn(Optional.of(user));
-        when(passwordEncoder.matches("OldPass123", "encodedOldPass")).thenReturn(true);
+        when(userRepository.findByEmail("raslen@isport.tn"))
+                .thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("OldPass123", "encodedOldPass"))
+                .thenReturn(true);
 
         AuthException ex = assertThrows(AuthException.class, () ->
                 authService.changePassword(
                         "raslen@isport.tn",
-                        new ChangePasswordRequest("OldPass123", "OldPass123", "OldPass123")
+                        new ChangePasswordRequest(
+                                "OldPass123",
+                                "OldPass123",
+                                "OldPass123"
+                        )
                 )
         );
 

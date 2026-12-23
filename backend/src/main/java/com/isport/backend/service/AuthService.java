@@ -1,3 +1,4 @@
+
 package com.isport.backend.service;
 
 import com.isport.backend.dto.AuthResponse;
@@ -78,17 +79,21 @@ public class AuthService {
                 "Bearer"
         );
     }
+
     public UserResponse getCurrentUser(String email) {
-    User user = userRepository.findByEmail(email)
-            .orElseThrow(() -> new AuthException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Utilisateur introuvable."
-            ));
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new AuthException(
+                        HttpStatus.UNAUTHORIZED,
+                        "Utilisateur introuvable."
+                ));
 
-    return toUserResponse(user);
-}
+        return toUserResponse(user);
+    }
 
-    public AuthResponse updateCurrentUser(String currentEmail, UpdateProfileRequest request) {
+    public AuthResponse updateCurrentUser(
+            String currentEmail,
+            UpdateProfileRequest request
+    ) {
         User user = findUser(currentEmail);
 
         String login = request.login().trim();
@@ -106,6 +111,8 @@ public class AuthService {
 
         user.setLogin(login);
         user.setEmail(email);
+        user.setTelephone(request.telephone());
+        user.setVille(request.ville());
 
         User updated = userRepository.save(user);
         return createAuthResponse(updated);
@@ -167,7 +174,9 @@ public class AuthService {
         return new UserResponse(
                 user.getId(),
                 user.getLogin(),
-                user.getEmail()
+                user.getEmail(),
+                user.getTelephone(),
+                user.getVille()
         );
     }
 }

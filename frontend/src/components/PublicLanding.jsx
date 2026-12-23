@@ -1,6 +1,8 @@
+
 import logo from '../assets/logo.png'
 import Footer from './Footer'
 import './PublicLanding.css'
+import SportsBalls from './SportsBalls'
 
 function PublicLanding({ children, onLogin, onRegister }) {
   function scrollToSection(id) {
@@ -23,7 +25,9 @@ function PublicLanding({ children, onLogin, onRegister }) {
           </a>
 
           <nav className="landing-nav-links" aria-label="Navigation principale">
-            <button onClick={() => scrollToSection('home')}>Accueil</button>
+            <button onClick={() => scrollToSection('home')}>
+              Accueil
+            </button>
             <button onClick={() => scrollToSection('discover')}>
               Découvrir
             </button>
@@ -40,6 +44,7 @@ function PublicLanding({ children, onLogin, onRegister }) {
             >
               Connexion
             </button>
+
             <button
               type="button"
               className="landing-register-btn"
@@ -96,22 +101,12 @@ function PublicLanding({ children, onLogin, onRegister }) {
               </div>
             </div>
 
-            <div className="landing-hero-visual" aria-hidden="true">
-              <div className="landing-visual-orbit orbit-one" />
-              <div className="landing-visual-orbit orbit-two" />
-
-              <div className="landing-visual-court">
-                <div className="court-center-circle" />
-                <div className="court-center-line" />
-                <div className="court-left-box" />
-                <div className="court-right-box" />
-              </div>
-
-              <div className="landing-visual-ball">i</div>
+            <div className="landing-hero-visual">
+              <SportsBalls height={440} />
 
               <div className="landing-visual-label">
-                <span>01 / 03</span>
-                <strong>YOUR GAME STARTS HERE</strong>
+                <span>01 / 04</span>
+                <strong>CHOOSE YOUR GAME</strong>
               </div>
             </div>
           </div>
@@ -125,11 +120,13 @@ function PublicLanding({ children, onLogin, onRegister }) {
         <section className="landing-discover" id="discover">
           <div className="landing-section-heading">
             <span className="landing-section-kicker">DISCOVER iSPORT</span>
+
             <h2>
               Plus qu'un match.
               <br />
               <span>Une communauté.</span>
             </h2>
+
             <p>
               iSport facilite les rencontres entre sportifs et vous aide à
               trouver des occasions de jouer ensemble.
@@ -148,10 +145,15 @@ function PublicLanding({ children, onLogin, onRegister }) {
         <section className="landing-features" id="features">
           <div className="landing-features-heading">
             <div>
-              <span className="landing-section-kicker">THE iSPORT EXPERIENCE</span>
+              <span className="landing-section-kicker">
+                THE iSPORT EXPERIENCE
+              </span>
               <h2>Le jeu commence ici.</h2>
             </div>
-            <p>Tout ce qu'il faut pour passer de l'envie de jouer à l'action.</p>
+
+            <p>
+              Tout ce qu'il faut pour passer de l'envie de jouer à l'action.
+            </p>
           </div>
 
           <div className="landing-feature-grid">
@@ -190,11 +192,13 @@ function PublicLanding({ children, onLogin, onRegister }) {
         <section className="landing-auth-section" id="auth-section">
           <div className="landing-auth-heading">
             <span className="landing-section-kicker">READY TO PLAY?</span>
+
             <h2>
               Votre prochain match
               <br />
               <span>commence ici.</span>
             </h2>
+
             <p>Connectez-vous ou créez votre compte iSport.</p>
           </div>
 
