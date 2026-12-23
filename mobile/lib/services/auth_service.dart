@@ -223,6 +223,48 @@ class AuthService {
     );
   }
 
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmNewPassword,
+  }) async {
+    final token = await _tokenStorage.getToken();
+
+    if (token == null || token.isEmpty) {
+      throw const ApiException('Session expirée, reconnectez-vous.');
+    }
+
+    final response = await _putJson(
+      '/change-password',
+      {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+        'confirmNewPassword': confirmNewPassword,
+      },
+      token: token,
+    );
+
+    if (response.statusCode == 204 ||
+        (response.statusCode >= 200 && response.statusCode < 300)) {
+      return;
+    }
+
+    final data = _decodeJsonMap(response);
+
+    if (response.statusCode == 401) {
+      await logout();
+    }
+
+    throw ApiException(
+      _extractErrorMessage(
+        data,
+        statusCode: response.statusCode,
+        fallback: 'Impossible de modifier le mot de passe.',
+      ),
+      statusCode: response.statusCode,
+    );
+  }
+
   Future<StatisticsModel> getMyStats() async {
     final token = await _tokenStorage.getToken();
 

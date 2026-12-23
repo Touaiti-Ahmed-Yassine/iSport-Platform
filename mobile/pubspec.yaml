@@ -1,3 +1,4 @@
+
 name: isport_mobile
 description: Application mobile iSport (Flutter) - Sprint 2 unifiee
 publish_to: 'none'
@@ -11,6 +12,8 @@ dependencies:
     sdk: flutter
   http: ^1.2.2
   flutter_secure_storage: ^9.2.2
+  image_picker: ^1.1.2
+  shared_preferences: ^2.3.2
 
 dev_dependencies:
   flutter_test:
