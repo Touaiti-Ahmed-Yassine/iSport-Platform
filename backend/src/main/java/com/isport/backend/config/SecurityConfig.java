@@ -1,4 +1,3 @@
-
 package com.isport.backend.config;
 
 import com.isport.backend.security.JwtAuthenticationFilter;
@@ -99,6 +98,7 @@ public class SecurityConfig {
                     "/api/sports/**",
                     "/api/auth/register",
                     "/api/auth/login",
+                    "/api/faq/chat",
                     "/ws"
                 ).permitAll()
                 .anyRequest().authenticated()
