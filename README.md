@@ -1,109 +1,125 @@
-# iSport — Sports Event Management Platform
+# iSport — Sports Community Platform
 
-**Discover sports events. Connect with players. Play together.**
+**Discover. Connect. Play.**
 
-iSport is a full-stack sports event management platform designed to bring sports enthusiasts together. It allows users to discover sporting events, organize activities, join events with other participants, communicate through real-time chat, and manage their personal profiles.
+iSport is a full-stack sports community platform that brings sports enthusiasts together. It allows users to discover sporting events, organize matches, connect with other players, and participate in local sports activities through a unified web and mobile experience.
 
-The project provides a web application and a Flutter mobile application, supported by a centralized Spring Boot REST API and PostgreSQL database.
+The project combines a modern web application, a Flutter mobile application, and a RESTful backend powered by Spring Boot.
 
 ---
 
 ## Table of Contents
 
-- [Overview](#overview)
-- [Features](#features)
+- [Project Overview](#project-overview)
+- [Main Features](#main-features)
 - [Technology Stack](#technology-stack)
 - [System Architecture](#system-architecture)
 - [Project Structure](#project-structure)
 - [Getting Started](#getting-started)
 - [Running the Applications](#running-the-applications)
-- [Testing](#testing)
 - [API Documentation](#api-documentation)
-- [Team](#team)
+- [Testing](#testing)
+- [Project Objectives](#project-objectives)
 
 ---
 
-## Overview
+## Project Overview
 
-Finding people to play sports with, organizing activities, and managing participants can be challenging.
+Finding players, organizing matches, and coordinating sporting activities can be difficult without a dedicated platform.
 
-iSport provides a centralized solution where users can:
+iSport addresses this problem by providing a centralized environment where users can:
 
-- Explore available sporting events.
-- Create and manage their own events.
-- Join or leave events.
-- Follow event updates and cancellations.
+- Create and manage sporting events.
+- Discover available matches.
+- Join and leave events.
+- Find other players based on sporting interests.
 - Communicate with other participants.
-- Track their sporting activity and participation statistics.
+- Receive notifications about important activities.
+- Get assistance through an integrated FAQ chatbot.
 
-The platform is built around a shared backend, ensuring that web and mobile users interact with the same application data and services.
+The platform is designed around accessibility, usability, and communication, offering a consistent experience across web and mobile.
 
-## Features
+## Main Features
 
-### Authentication and User Management
+### 1. Authentication and User Management
+
 - User registration and login.
-- JWT-based authentication.
-- Profile information management.
+- Secure authentication using JWT.
+- User profile management.
 - Password management.
-- Protected endpoints and authenticated user sessions.
+- Participation history.
 
-### Sports Event Management
+### 2. Sports Event Management
+
 - Create sporting events.
-- Browse and search available events.
+- Browse and search available matches.
 - View event details.
-- Update or cancel events.
+- Update and cancel events.
 - Manage event participation.
-- Track event status and participant availability.
+- Track available places and participant capacity.
+- Discover matches with missing players.
 
-### Event Participation
-- Join available events.
-- Leave events.
-- Track participation status.
-- Receive notifications about relevant event activity.
+### 3. Search and Discovery
 
-### Notifications
-- Notifications for new messages.
-- Notifications when events are updated.
-- Notifications when events are cancelled.
-- Notifications related to event participation.
-- Read/unread notification management.
+- Search for sporting events.
+- Filter and discover available activities.
+- Explore matches based on their characteristics.
 
-### Real-Time Chat
-- Communication between event participants.
+### 4. Real-Time Communication
+
+- Private messaging between users.
+- Event-related communication.
 - WebSocket communication using STOMP.
-- Message history and conversation updates.
 
-### Personal Profile and Statistics
-- View and update profile information.
-- View personal sporting statistics:
-  - Events created.
-  - Events joined.
-  - Upcoming participations.
-  - Completed participations.
-- View personal event history.
+### 5. Notification System
 
-### Mobile Application
-- Flutter-based mobile application.
-- Authentication and profile management.
-- Event discovery and participation.
-- Event creation and details.
-- Shared backend services with the web application.
+Users receive notifications for important platform activities, including:
+
+- New messages.
+- Event participation.
+- Event updates.
+- Event cancellations.
+
+### 6. AI-Assisted FAQ Chatbot
+
+iSport includes an integrated FAQ assistant accessible through the web and mobile applications.
+
+Its purpose is to help users understand the platform and find answers to common questions.
+
+Features include:
+
+- Conversational interface.
+- Multilingual question handling.
+- Conversation history.
+- Suggested questions.
+- Centralized FAQ knowledge base.
+- Dedicated backend API.
+
+### 7. Responsive User Experience
+
+The platform provides:
+
+- A modern web interface.
+- A dedicated Flutter mobile application.
+- Consistent branding and visual identity.
+- User-friendly navigation.
+- Responsive layouts and reusable UI components.
 
 ---
 
 ## Technology Stack
 
-| Layer | Technologies |
+| Component | Technologies |
 |---|---|
-| Frontend | React, JavaScript, Vite |
+| Web Frontend | React, JavaScript, Vite |
+| Mobile Application | Flutter, Dart |
 | Backend | Java 21, Spring Boot |
-| Security | Spring Security, JWT |
 | Database | PostgreSQL |
-| ORM | Spring Data JPA, Hibernate |
+| Authentication | JWT, Spring Security |
 | Real-Time Communication | WebSocket, STOMP |
 | API Documentation | SpringDoc / OpenAPI |
-| Mobile | Flutter, Dart |
-| Build Tools | Maven, npm |
+| Build Tools | Maven, npm, Flutter |
+| Version Control | Git, GitHub |
 
 ---
 
@@ -112,33 +128,31 @@ The platform is built around a shared backend, ensuring that web and mobile user
 iSport follows a client-server architecture.
 
 ```text
-              ┌──────────────────────┐
-              │      iSport Users    │
-              └──────────┬───────────┘
-                         │
-              ┌──────────┴───────────┐
-              │                      │
-       ┌──────▼──────┐        ┌──────▼──────┐
-       │ Web Client  │        │ Mobile App  │
-       │ React/Vite  │        │   Flutter   │
-       └──────┬──────┘        └──────┬──────┘
-              │                     │
-              └──────────┬──────────┘
-                         │
-                  REST API / STOMP
-                         │
-                ┌────────▼────────┐
-                │  Spring Boot    │
-                │    Backend      │
-                └────────┬────────┘
-                         │
-                ┌────────▼────────┐
-                │   PostgreSQL    │
-                │    Database     │
-                └─────────────────┘
+             iSport Platform
+                    |
+          +---------+---------+
+          |                   |
+      Web Client         Mobile Client
+       React               Flutter
+          |                   |
+          +---------+---------+
+                    |
+                REST API
+                    |
+             Spring Boot
+                    |
+        +-----------+-----------+
+        |           |           |
+    Security     Services    WebSocket
+        |           |           |
+        +-----------+-----------+
+                    |
+                PostgreSQL
 ```
 
-Both clients communicate with the same Spring Boot backend. REST endpoints handle standard application operations, while WebSocket/STOMP supports real-time messaging.
+The frontend applications communicate with the backend through REST APIs, while WebSocket technology supports real-time messaging.
+
+The backend centralizes business logic, authentication, data management, and communication between application components.
 
 ---
 
@@ -151,15 +165,25 @@ iSport-Platform/
 │   ├── src/
 │   │   ├── main/
 │   │   │   ├── java/
+│   │   │   │   └── com/isport/backend/
+│   │   │   │       ├── config/
+│   │   │   │       ├── controller/
+│   │   │   │       ├── dto/
+│   │   │   │       ├── model/
+│   │   │   │       ├── repository/
+│   │   │   │       ├── security/
+│   │   │   │       └── service/
 │   │   │   └── resources/
 │   │   └── test/
 │   └── pom.xml
 │
 ├── frontend/
-│   ├── public/
 │   ├── src/
-│   ├── package.json
-│   └── vite.config.js
+│   │   ├── assets/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   └── services/
+│   └── package.json
 │
 ├── mobile/
 │   ├── lib/
@@ -178,38 +202,41 @@ iSport-Platform/
 
 ### Prerequisites
 
-Install the following tools before running the project:
+Make sure the following tools are installed:
 
-- Java Development Kit 21.
+- Java 21 or later.
 - Maven (or use the included Maven Wrapper).
 - Node.js and npm.
-- Flutter SDK and Dart.
-- PostgreSQL 17 or a compatible PostgreSQL version.
-- Android Studio or another supported Flutter development environment, if running the mobile application on Android.
+- Flutter SDK.
+- Dart SDK.
+- PostgreSQL 17 or compatible version.
+- Git.
 
 ### 1. Clone the Repository
 
 ```bash
-git clone <REPOSITORY_URL>
+git clone https://github.com/Touaiti-Ahmed-Yassine/iSport-Platform.git
+
 cd iSport-Platform
 ```
 
 ### 2. Configure the Database
 
-Create a PostgreSQL database for the application.
+Create a PostgreSQL database named:
 
 ```sql
 CREATE DATABASE isport_db;
 ```
 
-Configure the backend database connection and authentication settings in the appropriate application configuration or environment variables.
+Configure the database connection in the backend application properties.
 
-Do not commit database passwords, JWT secrets, or other credentials to Git.
+Make sure the database credentials match your local PostgreSQL configuration.
 
-### 3. Run the Backend
+### 3. Start the Backend
 
 ```bash
 cd backend
+
 ./mvnw spring-boot:run
 ```
 
@@ -221,129 +248,125 @@ mvnw.cmd spring-boot:run
 
 The backend runs on:
 
-```text
-http://localhost:8080
-```
+`http://localhost:8080`
 
-### 4. Run the Web Application
+### 4. Start the Web Application
 
 Open another terminal:
 
 ```bash
 cd frontend
+
 npm install
+
 npm run dev
 ```
 
-The Vite development server displays the local URL in the terminal, normally:
+Vite will display the local development URL in the terminal.
 
-```text
-http://localhost:5173
-```
-
-Configure the frontend API URL using the project's environment configuration when necessary:
-
-```env
-VITE_API_URL=http://localhost:8080
-```
-
-### 5. Run the Mobile Application
+### 5. Start the Mobile Application
 
 Open another terminal:
 
 ```bash
 cd mobile
+
 flutter pub get
+
 flutter run
 ```
 
-For an Android emulator, configure the API base URL to reach the host machine through:
+For an Android emulator, the API base URL must point to:
 
-```text
-http://10.0.2.2:8080
-```
+`http://10.0.2.2:8080/api`
 
-For a physical device, use the host machine's reachable local network address instead of `localhost`.
+For web or desktop development:
 
----
-
-## Testing
-
-### Backend Tests
-
-From the backend directory:
-
-```bash
-./mvnw test
-```
-
-On Windows:
-
-```bash
-mvnw.cmd test
-```
-
-### Frontend Build
-
-From the frontend directory:
-
-```bash
-npm run build
-```
-
-### Mobile Analysis and Tests
-
-From the mobile directory:
-
-```bash
-flutter analyze
-flutter test
-```
-
-To generate a debug Android APK:
-
-```bash
-flutter build apk --debug
-```
+`http://localhost:8080/api`
 
 ---
 
 ## API Documentation
 
-The backend exposes REST endpoints under:
+The backend exposes REST endpoints for authentication, users, sports, events, participation, messaging, notifications, and FAQ assistance.
 
-```text
-/api
+The FAQ chatbot endpoint is:
+
+```http
+POST /api/faq/chat
 ```
 
-API documentation is provided through SpringDoc/OpenAPI when enabled in the backend configuration.
+Example request:
 
-Once the backend is running, the Swagger UI is typically available at:
-
-```text
-http://localhost:8080/swagger-ui/index.html
+```json
+{
+  "question": "How can I join a match?",
+  "history": []
+}
 ```
 
----
+The backend returns a structured response containing the assistant's answer and suggested questions.
 
-## Security
+For the complete API specification, consult the OpenAPI documentation exposed by the running backend:
 
-The application uses JWT-based authentication to protect user-specific resources.
-
-Sensitive configuration values should be provided through environment variables or local configuration files that are excluded from version control.
+`http://localhost:8080/swagger-ui/index.html`
 
 ---
 
-## Team
+## Testing
 
-iSport is developed as a collaborative software engineering project.
+### Backend
 
-The project brings together backend development, frontend development, mobile application development, database management, and software testing.
+```bash
+cd backend
+
+./mvnw test
+```
+
+### Frontend
+
+```bash
+cd frontend
+
+npm run build
+```
+
+### Mobile
+
+```bash
+cd mobile
+
+flutter analyze
+```
+
+These commands validate backend tests, frontend production compilation, and Flutter code analysis.
 
 ---
 
-## Project Goal
+## Project Objectives
 
-Our goal is to make organizing and joining sporting activities easier by connecting people through a unified digital platform.
+The development of iSport aimed to:
 
-**iSport — Find your game. Find your team.**
+- Build a complete full-stack application.
+- Integrate web and mobile technologies.
+- Design and implement RESTful APIs.
+- Apply secure authentication and authorization.
+- Manage relational data using PostgreSQL.
+- Implement real-time communication.
+- Develop an intuitive user experience.
+- Integrate an FAQ assistant into multiple clients.
+- Practice collaborative software development using Git and GitHub.
+
+---
+
+## Conclusion
+
+iSport brings sports enthusiasts closer by simplifying the way they discover matches, organize activities, and communicate with other players.
+
+By combining a web platform, a mobile application, and a centralized backend, the project demonstrates the development of a complete cross-platform software solution.
+
+**iSport — More than a match. A community.**
+
+---
+
+*Developed as a collaborative software engineering project.*
