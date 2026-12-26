@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
@@ -9,6 +10,7 @@ import Register from './pages/Register'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import PublicLanding from './components/PublicLanding'
+import FaqChatbot from './components/FaqChatbot'
 
 import Dashboard from './pages/Dashboard'
 import CreateEvent from './pages/CreateEvent'
@@ -119,26 +121,30 @@ function App() {
 
   if (!user) {
     return (
-      <PublicLanding
-        onLogin={() => selectAuthView('login')}
-        onRegister={() => selectAuthView('register')}
-      >
-        {view === 'register' ? (
-          <Register
-            onSuccess={() => {
-              setNotice('Compte créé. Vous pouvez vous connecter.')
-              setView('login')
-            }}
-            onSwitch={() => setView('login')}
-          />
-        ) : (
-          <Login
-            notice={notice}
-            onSuccess={handleLoginSuccess}
-            onSwitch={() => setView('register')}
-          />
-        )}
-      </PublicLanding>
+      <>
+        <PublicLanding
+          onLogin={() => selectAuthView('login')}
+          onRegister={() => selectAuthView('register')}
+        >
+          {view === 'register' ? (
+            <Register
+              onSuccess={() => {
+                setNotice('Compte créé. Vous pouvez vous connecter.')
+                setView('login')
+              }}
+              onSwitch={() => setView('login')}
+            />
+          ) : (
+            <Login
+              notice={notice}
+              onSuccess={handleLoginSuccess}
+              onSwitch={() => setView('register')}
+            />
+          )}
+        </PublicLanding>
+
+        <FaqChatbot />
+      </>
     )
   }
 
@@ -209,6 +215,7 @@ function App() {
         </main>
 
         <Footer />
+        <FaqChatbot />
       </div>
     </BrowserRouter>
   )
