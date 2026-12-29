@@ -1,3 +1,4 @@
+
 package com.isport.backend.dto;
 
 public record UserResponse(
@@ -5,6 +6,8 @@ public record UserResponse(
         String login,
         String email,
         String telephone,
-        String ville
+        String ville,
+        String role,
+        boolean active
 ) {
 }

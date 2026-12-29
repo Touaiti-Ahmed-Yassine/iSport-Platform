@@ -1,5 +1,6 @@
 package com.isport.backend.repository;
 
+import com.isport.backend.entity.Role;
 import com.isport.backend.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -18,4 +19,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByEmailAndIdNot(String email, Long id);
 
     boolean existsByLoginAndIdNot(String login, Long id);
+
+    // Admin dashboard statistics
+    long countByRole(Role role);
 }

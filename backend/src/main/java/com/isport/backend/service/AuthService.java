@@ -7,6 +7,7 @@ import com.isport.backend.dto.LoginRequest;
 import com.isport.backend.dto.RegisterRequest;
 import com.isport.backend.dto.UpdateProfileRequest;
 import com.isport.backend.dto.UserResponse;
+import com.isport.backend.entity.Role;
 import com.isport.backend.entity.User;
 import com.isport.backend.exception.AuthException;
 import com.isport.backend.repository.UserRepository;
@@ -55,6 +56,7 @@ public class AuthService {
         user.setLogin(login);
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode(request.password()));
+        user.setRole(Role.USER);
 
         User saved = userRepository.save(user);
         return toUserResponse(saved);
@@ -69,6 +71,13 @@ public class AuthService {
                         HttpStatus.UNAUTHORIZED,
                         "Email ou mot de passe incorrect."));
 
+        if (!user.isActive()) {
+            throw new AuthException(
+                    HttpStatus.FORBIDDEN,
+                    "Ce compte a été désactivé."
+            );
+        }
+
         String token = jwtService.generateToken(user.getEmail());
 
         return new AuthResponse(
@@ -76,7 +85,8 @@ public class AuthService {
                 user.getLogin(),
                 user.getEmail(),
                 token,
-                "Bearer"
+                "Bearer",
+                user.getRole() != null ? user.getRole().name() : Role.USER.name()
         );
     }
 
@@ -166,7 +176,8 @@ public class AuthService {
                 user.getLogin(),
                 user.getEmail(),
                 token,
-                "Bearer"
+                "Bearer",
+                user.getRole() != null ? user.getRole().name() : Role.USER.name()
         );
     }
 
@@ -176,7 +187,9 @@ public class AuthService {
                 user.getLogin(),
                 user.getEmail(),
                 user.getTelephone(),
-                user.getVille()
+                user.getVille(),
+                user.getRole() != null ? user.getRole().name() : Role.USER.name(),
+                user.isActive()
         );
     }
 }
