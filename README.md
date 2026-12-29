@@ -10,16 +10,17 @@ The project combines a modern web application, a Flutter mobile application, and
 
 ## Table of Contents
 
-- [Project Overview](#project-overview)
-- [Main Features](#main-features)
-- [Technology Stack](#technology-stack)
-- [System Architecture](#system-architecture)
-- [Project Structure](#project-structure)
-- [Getting Started](#getting-started)
-- [Running the Applications](#running-the-applications)
-- [API Documentation](#api-documentation)
-- [Testing](#testing)
-- [Project Objectives](#project-objectives)
+1. [Project Overview](#project-overview)
+2. [Main Features](#main-features)
+3. [Technology Stack](#technology-stack)
+4. [System Architecture](#system-architecture)
+5. [Project Structure](#project-structure)
+6. [Getting Started](#getting-started)
+7. [Running the Applications](#running-the-applications)
+8. [API Documentation](#api-documentation)
+9. [Testing](#testing)
+10. [Project Objectives](#project-objectives)
+11. [Conclusion](#conclusion)
 
 ---
 
@@ -39,6 +40,8 @@ iSport addresses this problem by providing a centralized environment where users
 
 The platform is designed around accessibility, usability, and communication, offering a consistent experience across web and mobile.
 
+---
+
 ## Main Features
 
 ### 1. Authentication and User Management
@@ -48,6 +51,9 @@ The platform is designed around accessibility, usability, and communication, off
 - User profile management.
 - Password management.
 - Participation history.
+- Role-based authorization (`USER` and `ADMIN`).
+- Account activation and deactivation.
+- Restricted access to administrative operations.
 
 ### 2. Sports Event Management
 
@@ -105,6 +111,23 @@ The platform provides:
 - User-friendly navigation.
 - Responsive layouts and reusable UI components.
 
+### 8. Admin Dashboard and Platform Management
+
+iSport includes a dedicated administration interface for managing platform activity and user accounts.
+
+Features include:
+
+- Admin dashboard with platform statistics.
+- Overview of registered users, administrators, and sporting events.
+- User listing and management.
+- Search and filtering by user role.
+- Promotion and demotion of user roles.
+- Account activation and deactivation.
+- Role-based access control to protect administrative operations.
+- Protection against administrators modifying their own administrative privileges or deactivating their own accounts.
+
+Administrative operations are restricted to authenticated users with the `ADMIN` role.
+
 ---
 
 ## Technology Stack
@@ -116,6 +139,7 @@ The platform provides:
 | Backend | Java 21, Spring Boot |
 | Database | PostgreSQL |
 | Authentication | JWT, Spring Security |
+| Authorization | Role-Based Access Control (RBAC) |
 | Real-Time Communication | WebSocket, STOMP |
 | API Documentation | SpringDoc / OpenAPI |
 | Build Tools | Maven, npm, Flutter |
@@ -128,31 +152,31 @@ The platform provides:
 iSport follows a client-server architecture.
 
 ```text
-             iSport Platform
-                    |
-          +---------+---------+
-          |                   |
-      Web Client         Mobile Client
-       React               Flutter
-          |                   |
-          +---------+---------+
-                    |
-                REST API
-                    |
-             Spring Boot
-                    |
-        +-----------+-----------+
-        |           |           |
-    Security     Services    WebSocket
-        |           |           |
-        +-----------+-----------+
-                    |
-                PostgreSQL
+                 iSport Platform
+                       |
+             +---------+---------+
+             |                   |
+         Web Client         Mobile Client
+           React               Flutter
+             |                   |
+             +---------+---------+
+                       |
+                   REST API
+                       |
+                 Spring Boot
+                       |
+          +------------+------------+
+          |            |            |
+       Security     Services     WebSocket
+          |            |            |
+          +------------+------------+
+                       |
+                   PostgreSQL
 ```
 
 The frontend applications communicate with the backend through REST APIs, while WebSocket technology supports real-time messaging.
 
-The backend centralizes business logic, authentication, data management, and communication between application components.
+The backend centralizes business logic, authentication, authorization, data management, and communication between application components.
 
 ---
 
@@ -169,7 +193,7 @@ iSport-Platform/
 │   │   │   │       ├── config/
 │   │   │   │       ├── controller/
 │   │   │   │       ├── dto/
-│   │   │   │       ├── model/
+│   │   │   │       ├── entity/
 │   │   │   │       ├── repository/
 │   │   │   │       ├── security/
 │   │   │   │       └── service/
@@ -182,7 +206,10 @@ iSport-Platform/
 │   │   ├── assets/
 │   │   ├── components/
 │   │   ├── pages/
+│   │   │   ├── AdminDashboard.jsx
+│   │   │   └── AdminUsers.jsx
 │   │   └── services/
+│   │       └── adminService.js
 │   └── package.json
 │
 ├── mobile/
@@ -248,7 +275,9 @@ mvnw.cmd spring-boot:run
 
 The backend runs on:
 
-`http://localhost:8080`
+```text
+http://localhost:8080
+```
 
 ### 4. Start the Web Application
 
@@ -278,17 +307,48 @@ flutter run
 
 For an Android emulator, the API base URL must point to:
 
-`http://10.0.2.2:8080/api`
+```text
+http://10.0.2.2:8080/api
+```
 
 For web or desktop development:
 
-`http://localhost:8080/api`
+```text
+http://localhost:8080/api
+```
 
 ---
 
 ## API Documentation
 
-The backend exposes REST endpoints for authentication, users, sports, events, participation, messaging, notifications, and FAQ assistance.
+The backend exposes REST endpoints for authentication, users, sports, events, participation, messaging, notifications, administration, and FAQ assistance.
+
+### Authentication and User Management
+
+Authentication endpoints support registration, login, profile management, and password operations.
+
+### Event Management
+
+Event endpoints support creating, browsing, updating, cancelling, and managing participation in sporting events.
+
+### Notifications and Messaging
+
+The platform provides notification and messaging functionality through REST APIs and WebSocket communication.
+
+### Administration API
+
+The administration API provides dedicated endpoints for platform statistics and user account management.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/admin/dashboard` | Retrieve platform statistics |
+| GET | `/api/admin/users` | Retrieve users |
+| PUT | `/api/admin/users/{id}/role` | Update a user's role |
+| PATCH | `/api/admin/users/{id}/status` | Activate or deactivate an account |
+
+**Security:** All administrative endpoints require authentication and the `ADMIN` role. Unauthorized users cannot access administrative operations.
+
+### FAQ Chatbot
 
 The FAQ chatbot endpoint is:
 
@@ -307,9 +367,11 @@ Example request:
 
 The backend returns a structured response containing the assistant's answer and suggested questions.
 
+### OpenAPI Documentation
+
 For the complete API specification, consult the OpenAPI documentation exposed by the running backend:
 
-`http://localhost:8080/swagger-ui/index.html`
+[http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
 
 ---
 
@@ -355,6 +417,7 @@ The development of iSport aimed to:
 - Implement real-time communication.
 - Develop an intuitive user experience.
 - Integrate an FAQ assistant into multiple clients.
+- Provide administrative tools for platform management.
 - Practice collaborative software development using Git and GitHub.
 
 ---
@@ -363,10 +426,8 @@ The development of iSport aimed to:
 
 iSport brings sports enthusiasts closer by simplifying the way they discover matches, organize activities, and communicate with other players.
 
-By combining a web platform, a mobile application, and a centralized backend, the project demonstrates the development of a complete cross-platform software solution.
+By combining a web platform, a mobile application, and a centralized backend, the project demonstrates the development of a complete cross-platform software solution, including secure user management, real-time communication, AI-assisted support, and platform administration.
 
 **iSport — More than a match. A community.**
 
----
-
-*Developed as a collaborative software engineering project.*
+Developed as a collaborative software engineering project.
