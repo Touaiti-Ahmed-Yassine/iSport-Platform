@@ -1,5 +1,7 @@
+
 package com.isport.backend.service;
 
+import com.isport.backend.entity.Role;
 import com.isport.backend.entity.User;
 import com.isport.backend.repository.UserRepository;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -21,10 +23,13 @@ public class CustomUserDetailsService implements UserDetailsService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("Utilisateur introuvable."));
 
+        Role role = user.getRole() != null ? user.getRole() : Role.USER;
+
         return org.springframework.security.core.userdetails.User
                 .withUsername(user.getEmail())
                 .password(user.getPassword())
-                .authorities("ROLE_USER")
+                .authorities("ROLE_" + role.name())
+                .disabled(!user.isActive())
                 .build();
     }
 }

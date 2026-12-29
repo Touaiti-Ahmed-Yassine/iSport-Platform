@@ -18,17 +18,22 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
-    // Optional contact information
     @Column(length = 30)
     private String telephone;
 
     @Column(length = 100)
     private String ville;
 
-    // BCrypt hash only, never serialized or deserialized
     @JsonIgnore
     @Column(nullable = false)
     private String password;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Role role = Role.USER;
+
+    @Column(nullable = false, columnDefinition = "BOOLEAN DEFAULT TRUE")
+    private boolean active = true;
 
     public User() {
     }
@@ -75,5 +80,21 @@ public class User {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+
+    public void setRole(Role role) {
+        this.role = role;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 }

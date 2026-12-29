@@ -1,3 +1,4 @@
+
 package com.isport.backend.security;
 
 import io.jsonwebtoken.JwtException;
@@ -55,7 +56,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 UserDetails userDetails =
                         userDetailsService.loadUserByUsername(email);
 
-                if (jwtService.isTokenValid(jwt, userDetails.getUsername())) {
+                if (userDetails.isEnabled()
+                        && jwtService.isTokenValid(jwt, userDetails.getUsername())) {
+
                     UsernamePasswordAuthenticationToken authToken =
                             new UsernamePasswordAuthenticationToken(
                                     userDetails,

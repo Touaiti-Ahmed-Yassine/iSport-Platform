@@ -1,7 +1,7 @@
-
 package com.isport.backend.repository;
 
 import com.isport.backend.entity.Event;
+import com.isport.backend.entity.EventStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -27,8 +27,10 @@ public interface EventRepository extends JpaRepository<Event, Long> {
                or (e.date = :today and e.heure >= :now)
             order by e.date asc, e.heure asc
             """)
-    List<Event> findUpcoming(@Param("today") LocalDate today,
-                             @Param("now") LocalTime now);
+    List<Event> findUpcoming(
+            @Param("today") LocalDate today,
+            @Param("now") LocalTime now
+    );
 
     List<Event> findByCreator_IdOrderByDateDescHeureDesc(Long creatorId);
 
@@ -73,4 +75,19 @@ public interface EventRepository extends JpaRepository<Event, Long> {
               and e.status = com.isport.backend.entity.EventStatus.TERMINE
             """)
     long countCompletedJoinedByUser(@Param("userId") Long userId);
+
+    // Admin dashboard statistics
+
+    long countByStatus(EventStatus status);
+
+    @Query("""
+            select count(e)
+            from Event e
+            where e.date >= :today
+              and e.status in (
+                  com.isport.backend.entity.EventStatus.OUVERT,
+                  com.isport.backend.entity.EventStatus.COMPLET
+              )
+            """)
+    long countUpcomingActiveEvents(@Param("today") LocalDate today);
 }

@@ -1,3 +1,4 @@
+
 package com.isport.backend.dto;
 
 public record AuthResponse(
@@ -5,6 +6,7 @@ public record AuthResponse(
         String login,
         String email,
         String token,
-        String tokenType
+        String tokenType,
+        String role
 ) {
 }

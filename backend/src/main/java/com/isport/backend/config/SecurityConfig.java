@@ -1,3 +1,4 @@
+
 package com.isport.backend.config;
 
 import com.isport.backend.security.JwtAuthenticationFilter;
@@ -101,6 +102,8 @@ public class SecurityConfig {
                     "/api/faq/chat",
                     "/ws"
                 ).permitAll()
+                // Only administrators can access admin endpoints
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
             .addFilterBefore(

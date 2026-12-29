@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
@@ -21,204 +20,241 @@ import Sports from './pages/Sports'
 import Profile from './pages/Profile'
 import Notifications from './pages/Notifications'
 
+import AdminDashboard from './pages/AdminDashboard'
+import AdminUsers from './pages/AdminUsers'
+
 import {
-  logout,
-  getCurrentUser,
-  updateProfile,
-  changePassword,
+logout,
+getCurrentUser,
+updateProfile,
+changePassword,
 } from './services/authService'
 
 function App() {
-  const [view, setView] = useState('login')
-  const [user, setUser] = useState(null)
-  const [notice, setNotice] = useState('')
-  const [checkingSession, setCheckingSession] = useState(true)
+const [view, setView] = useState('login')
+const [user, setUser] = useState(null)
+const [notice, setNotice] = useState('')
+const [checkingSession, setCheckingSession] = useState(true)
 
-  useEffect(() => {
-    let active = true
+useEffect(() => {
+let active = true
 
-    async function restoreSession() {
-      try {
-        const currentUser = await getCurrentUser()
+async function restoreSession() {
+  try {
+    const currentUser = await getCurrentUser()
 
-        if (active) {
-          setUser(currentUser)
-        }
-      } catch (error) {
-        if (active) {
-          setNotice('Impossible de vérifier la session. Vérifiez le serveur.')
-        }
-      } finally {
-        if (active) {
-          setCheckingSession(false)
-        }
-      }
+    if (active) {
+      setUser(currentUser)
     }
-
-    restoreSession()
-
-    return () => {
-      active = false
+  } catch (error) {
+    if (active) {
+      setNotice('Impossible de vérifier la session. Vérifiez le serveur.')
     }
-  }, [])
-
-  async function handleProfileUpdate(updatedFields) {
-    if (!user) {
-      throw new Error('Utilisateur non connecté.')
+  } finally {
+    if (active) {
+      setCheckingSession(false)
     }
-
-    const updatedUser = await updateProfile(updatedFields)
-
-    setUser((currentUser) => ({
-      ...currentUser,
-      id: updatedUser.id ?? currentUser.id,
-      login: updatedUser.login ?? currentUser.login,
-      email: updatedUser.email ?? currentUser.email,
-      telephone: updatedUser.telephone ?? updatedFields.telephone ?? currentUser.telephone,
-      ville: updatedUser.ville ?? updatedFields.ville ?? currentUser.ville,
-    }))
-
-    return updatedUser
   }
+}
 
-  async function handleChangePassword(passwordFields) {
-    await changePassword(passwordFields)
-  }
+restoreSession()
 
-  function handleLogout() {
-    logout()
+return () => {
+  active = false
+}
 
-    // Reset the previous page before showing the login screen.
-    window.history.replaceState(null, '', '/')
+}, [])
 
-    setUser(null)
-    setView('login')
-    setNotice('')
-  }
+async function handleProfileUpdate(updatedFields) {
+if (!user) {
+throw new Error('Utilisateur non connecté.')
+}
 
-  function handleLoginSuccess(loggedUser) {
-    // Always start authenticated navigation from the home route.
-    window.history.replaceState(null, '', '/')
+const updatedUser = await updateProfile(updatedFields)
 
-    setNotice('')
-    setUser(loggedUser)
-  }
+setUser((currentUser) => ({
+  ...currentUser,
+  id: updatedUser.id ?? currentUser.id,
+  login: updatedUser.login ?? currentUser.login,
+  email: updatedUser.email ?? currentUser.email,
+  telephone: updatedUser.telephone ?? updatedFields.telephone ?? currentUser.telephone,
+  ville: updatedUser.ville ?? updatedFields.ville ?? currentUser.ville,
+}))
 
-  function selectAuthView(nextView) {
-    setView(nextView)
+return updatedUser
 
-    requestAnimationFrame(() => {
-      document.getElementById('auth-section')?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      })
-    })
-  }
+}
 
-  if (checkingSession) {
-    return <p>Chargement de votre session...</p>
-  }
+async function handleChangePassword(passwordFields) {
+await changePassword(passwordFields)
+}
 
-  if (!user) {
-    return (
-      <>
-        <PublicLanding
-          onLogin={() => selectAuthView('login')}
-          onRegister={() => selectAuthView('register')}
-        >
-          {view === 'register' ? (
-            <Register
-              onSuccess={() => {
-                setNotice('Compte créé. Vous pouvez vous connecter.')
-                setView('login')
-              }}
-              onSwitch={() => setView('login')}
+function handleLogout() {
+logout()
+
+window.history.replaceState(null, '', '/')
+
+setUser(null)
+setView('login')
+setNotice('')
+
+}
+
+function handleLoginSuccess(loggedUser) {
+window.history.replaceState(null, '', '/')
+
+setNotice('')
+setUser(loggedUser)
+
+}
+
+function selectAuthView(nextView) {
+setView(nextView)
+
+requestAnimationFrame(() => {
+  document.getElementById('auth-section')?.scrollIntoView({
+    behavior: 'smooth',
+    block: 'start',
+  })
+})
+
+}
+
+if (checkingSession) {
+return <p>Chargement de votre session...</p>
+}
+
+if (!user) {
+return (
+<>
+<PublicLanding
+onLogin={() => selectAuthView('login')}
+onRegister={() => selectAuthView('register')}
+>
+{view === 'register' ? (
+<Register
+onSuccess={() => {
+setNotice('Compte créé. Vous pouvez vous connecter.')
+setView('login')
+}}
+onSwitch={() => setView('login')}
+/>
+) : (
+<Login
+notice={notice}
+onSuccess={handleLoginSuccess}
+onSwitch={() => setView('register')}
+/>
+)}
+</PublicLanding>
+
+    <FaqChatbot />
+  </>
+)
+
+}
+
+const isAdmin = user.role === 'ADMIN'
+
+return (
+<BrowserRouter>
+<div className="app-shell">
+<Navbar user={user} />
+
+    <main className="app-main">
+      <Routes>
+        <Route
+          path="/"
+          element={<Navigate to="/tableau-de-bord" replace />}
+        />
+
+        <Route
+          path="/tableau-de-bord"
+          element={<Dashboard />}
+        />
+
+        <Route
+          path="/creer-match"
+          element={<CreateEvent />}
+        />
+
+        <Route
+          path="/events/:id"
+          element={<EventDetails />}
+        />
+
+        <Route
+          path="/events/:id/modifier"
+          element={<EditEvent />}
+        />
+
+        <Route
+          path="/rechercher"
+          element={<SearchMatches />}
+        />
+
+        <Route
+          path="/sports"
+          element={<Sports />}
+        />
+
+        <Route
+          path="/profil"
+          element={
+            <Profile
+              user={user}
+              onUpdate={handleProfileUpdate}
+              onChangePassword={handleChangePassword}
+              onLogout={handleLogout}
             />
-          ) : (
-            <Login
-              notice={notice}
-              onSuccess={handleLoginSuccess}
-              onSwitch={() => setView('register')}
-            />
-          )}
-        </PublicLanding>
+          }
+        />
 
-        <FaqChatbot />
-      </>
-    )
-  }
+        <Route
+          path="/notifications"
+          element={<Notifications />}
+        />
 
-  return (
-    <BrowserRouter>
-      <div className="app-shell">
-        <Navbar />
+        <Route
+          path="/admin"
+          element={
+            isAdmin
+              ? <Navigate to="/admin/dashboard" replace />
+              : <Navigate to="/tableau-de-bord" replace />
+          }
+        />
 
-        <main className="app-main">
-          <Routes>
-            <Route
-              path="/"
-              element={<Navigate to="/tableau-de-bord" replace />}
-            />
+        <Route
+          path="/admin/dashboard"
+          element={
+            isAdmin
+              ? <AdminDashboard />
+              : <Navigate to="/tableau-de-bord" replace />
+          }
+        />
 
-            <Route
-              path="/tableau-de-bord"
-              element={<Dashboard />}
-            />
+        <Route
+          path="/admin/users"
+          element={
+            isAdmin
+              ? <AdminUsers currentUser={user} />
+              : <Navigate to="/tableau-de-bord" replace />
+          }
+        />
 
-            <Route
-              path="/creer-match"
-              element={<CreateEvent />}
-            />
+        <Route
+          path="*"
+          element={<Navigate to="/tableau-de-bord" replace />}
+        />
+      </Routes>
+    </main>
 
-            <Route
-              path="/events/:id"
-              element={<EventDetails />}
-            />
+    <Footer />
+    <FaqChatbot />
+  </div>
+</BrowserRouter>
 
-            <Route
-              path="/events/:id/modifier"
-              element={<EditEvent />}
-            />
-
-            <Route
-              path="/rechercher"
-              element={<SearchMatches />}
-            />
-
-            <Route
-              path="/sports"
-              element={<Sports />}
-            />
-
-            <Route
-              path="/profil"
-              element={
-                <Profile
-                  user={user}
-                  onUpdate={handleProfileUpdate}
-                  onChangePassword={handleChangePassword}
-                  onLogout={handleLogout}
-                />
-              }
-            />
-
-            <Route
-              path="/notifications"
-              element={<Notifications />}
-            />
-
-            <Route
-              path="*"
-              element={<Navigate to="/tableau-de-bord" replace />}
-            />
-          </Routes>
-        </main>
-
-        <Footer />
-        <FaqChatbot />
-      </div>
-    </BrowserRouter>
-  )
+)
 }
 
 export default App
